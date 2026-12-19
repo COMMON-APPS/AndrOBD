@@ -42,10 +42,12 @@ final class SensorBrowser {
                 return true;
             }
         });
-        TextView filter = root.findViewById(R.id.sensor_filter);
+        ImageButton filter = root.findViewById(R.id.sensor_filter);
         filter.setOnClickListener(v -> {
             pinned = !pinned;
-            filter.setText(pinned ? R.string.favorites : R.string.all_sensors);
+            filter.setImageResource(pinned ? R.drawable.star_on : R.drawable.star_off);
+            filter.setSelected(pinned);
+            filter.setContentDescription(v.getContext().getString(pinned ? R.string.all_sensors : R.string.favorites));
             refresh();
         });
         root.findViewById(R.id.select_sensors).setOnClickListener(v -> {
@@ -77,7 +79,10 @@ final class SensorBrowser {
         pinned = false;
         collapsed.clear();
         View screen = (View) list.getParent();
-        ((TextView) screen.findViewById(R.id.sensor_filter)).setText(R.string.all_sensors);
+        ImageButton filter = screen.findViewById(R.id.sensor_filter);
+        filter.setImageResource(R.drawable.star_off);
+        filter.setSelected(false);
+        filter.setContentDescription(screen.getContext().getString(R.string.favorites));
         ((SearchView) screen.findViewById(R.id.find_sensor)).setQuery("", false);
         refresh();
     }
@@ -122,7 +127,8 @@ final class SensorBrowser {
         boolean folded = collapsed.contains(group) && query.isEmpty() && !selecting;
         TextView title = row.findViewById(R.id.group_title);
         title.setVisibility(!selecting && (pos == 0 || group(item(pos - 1)) != group) ? View.VISIBLE : View.GONE);
-        title.setText(row.getContext().getString(group) + (folded ? "   ＋" : "   −"));
+        title.setText(group);
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, folded ? R.drawable.chevron_down : R.drawable.chevron_up, 0);
         title.setOnClickListener(v -> {
             if (!collapsed.remove(group)) collapsed.add(group);
             refresh();
@@ -136,7 +142,7 @@ final class SensorBrowser {
         boolean on = favorites.contains(key);
         star.setImageResource(on ? R.drawable.star_on : R.drawable.star_off);
         star.setSelected(on);
-        star.setContentDescription(row.getContext().getString(R.string.pin_sensor, pv.get(EcuDataPv.FID_DESCRIPT)));
+        star.setContentDescription(row.getContext().getString(on ? R.string.unpin_sensor : R.string.pin_sensor, pv.get(EcuDataPv.FID_DESCRIPT)));
         star.setOnClickListener(v -> {
             if (!favorites.remove(key)) favorites.add(key);
             prefs.edit().putStringSet("favorites", new HashSet<>(favorites)).apply();

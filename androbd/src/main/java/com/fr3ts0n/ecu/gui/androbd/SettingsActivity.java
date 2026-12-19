@@ -112,6 +112,7 @@ public class SettingsActivity extends AppCompatActivity
 		super.onCreate(savedInstanceState);
         ModernUiUtils.theme(this);
 		ModernUiUtils.fitContent(this);
+        if (getSupportActionBar() != null) getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
 		if (savedInstanceState == null)
 		{
@@ -127,6 +128,11 @@ public class SettingsActivity extends AppCompatActivity
 				.commit();
 		}
 	}
+
+    @Override public boolean onSupportNavigateUp() {
+        getOnBackPressedDispatcher().onBackPressed();
+        return true;
+    }
 
 	/**
 	 * Called when the user taps a nested {@code PreferenceScreen} (e.g. "OBD Options",
@@ -262,7 +268,7 @@ public class SettingsActivity extends AppCompatActivity
 		{
 			super.onViewCreated(view, savedInstanceState);
 			requireActivity().setTitle(getPreferenceScreen().getTitle());
-			int gap = Math.round(12 * getResources().getDisplayMetrics().density);
+			int gap = Math.round(16 * getResources().getDisplayMetrics().density);
 			getListView().setPadding(gap, gap, gap, gap);
 			getListView().setClipToPadding(false);
 			setDivider(null);
@@ -271,7 +277,11 @@ public class SettingsActivity extends AppCompatActivity
 					@Override public void onChildViewAttachedToWindow(@NonNull View row) {
 						row.setBackgroundColor(requireContext().getColor(R.color.panel));
 						row.setForeground(androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.row_feedback));
-						row.setMinimumHeight(gap * 5);
+						row.setMinimumHeight(gap * 4);
+                        android.widget.ImageView icon = row.findViewById(android.R.id.icon);
+                        if (icon != null) icon.setColorFilter(requireContext().getColor(R.color.signal));
+                        android.widget.TextView title = row.findViewById(android.R.id.title);
+                        if (title != null) title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
 						if (row.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams lp)
 							lp.bottomMargin = 2;
 					}

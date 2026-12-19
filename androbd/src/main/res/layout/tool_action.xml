@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+    android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="12dp"
+    android:paddingTop="13dp" android:paddingBottom="13dp" android:foreground="?attr/selectableItemBackground">
+    <ImageView android:id="@+id/tool_icon" android:layout_width="23dp" android:layout_height="23dp"
+        android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp" android:orientation="vertical">
+        <TextView android:id="@+id/tool_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium" android:textSize="16sp" android:textColor="@color/ink"/>
+        <TextView android:id="@+id/tool_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:textSize="14sp" android:textColor="?android:textColorSecondary"/>
+    </LinearLayout>
+    <ImageView android:id="@+id/tool_arrow" android:layout_width="20dp" android:layout_height="20dp"
+        android:importantForAccessibility="no" android:src="@drawable/nav_arrow" android:alpha="0.55"/>
+</LinearLayout>

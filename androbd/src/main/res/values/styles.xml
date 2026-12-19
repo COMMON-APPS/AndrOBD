@@ -28,7 +28,18 @@
     </style>
     <style name="CockpitBar" parent="Widget.Material3.ActionBar.Solid">
         <item name="background">?android:colorBackground</item>
+        <item name="titleTextStyle">@style/ScreenTitle</item>
+        <item name="subtitleTextStyle">@style/ScreenContext</item>
         <item name="elevation">0dp</item>
+    </style>
+    <style name="ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+    <style name="ScreenContext" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">@color/muted</item>
     </style>
     <style name="BlackSurface">
         <item name="android:windowBackground">@android:color/black</item>
@@ -45,17 +56,17 @@
     <style name="SectionLabel" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">20dp</item>
-        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:layout_marginTop">22dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:textSize">17sp</item>
     </style>
     <style name="SummaryValue" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textSize">21sp</item>
+        <item name="android:textSize">18sp</item>
     </style>
     <style name="NavCaption" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textSize">11sp</item>

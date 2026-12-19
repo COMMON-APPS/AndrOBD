@@ -14,11 +14,11 @@
     <string name="action_connect">Connect</string>
     <string name="obd_none">NO service</string>
     <string name="obd_services">OBD Services</string>
-    <string name="obd_veh_info">OBD Vehicle Info</string>
+    <string name="obd_veh_info">Vehicle information</string>
     <string name="obd_data">OBD Data</string>
-    <string name="service_freezeframes">OBD Freeze Frames</string>
-    <string name="service_testcontrol">OBD test control</string>
-    <string name="obd_codes">OBD fault codes</string>
+    <string name="service_freezeframes">Freeze frames</string>
+    <string name="service_testcontrol">Test controls</string>
+    <string name="obd_codes">Fault codes</string>
     <string name="obd_permanentcodes">OBD fault codes (permanent)</string>
     <string name="obd_pendingcodes">OBD fault codes (pending)</string>
     <string name="obd_clearcodes">Clear fault codes</string>
@@ -59,15 +59,15 @@ period of time while the ECU recalibrates itself.
     <string name="title_paired_devices">Paired Devices</string>
     <!-- ExportTask -->
     <string name="send_to">Send to</string>
-    <string name="share">share</string>
+    <string name="share">Share</string>
     <string name="time">Time [s]</string>
     <string name="chart">Chart</string>
     <string name="demo_stopped">DEMO mode stopped</string>
     <string name="demo_started">DEMO mode started</string>
     <string name="snapshot">snapshot</string>
     <string name="save">Save measurement</string>
-    <string name="load">Load measurement</string>
-    <string name="saved_data">Saved Data</string>
+    <string name="load">Open recording</string>
+    <string name="saved_data">Saved data</string>
     <string name="no_obd_files_found">No OBD files found</string>
     <string name="loaded">loaded</string>
     <string name="saved">saved</string>
@@ -80,7 +80,7 @@ period of time while the ECU recalibrates itself.
     <string name="filter">Filter selected</string>
     <!-- Settings -->
     <string name="settings">Settings</string>
-    <string name="common_settings">Common settings</string>
+    <string name="common_settings">General</string>
     <string name="measure_system_description">Measurement units system (metric / imperial)</string>
     <string name="measure_system">Measurement units</string>
     <string name="metric">metric</string>
@@ -155,7 +155,7 @@ period of time while the ECU recalibrates itself.
     <string name="keep_screen_on">Keep main screen on</string>
     <string name="keep_screen_on_description">Do not turn OFF screen if main/data screen is on display</string>
     <string name="development_options">Development options</string>
-    <string name="dev_opt_description">Options for debugging and customisation</string>
+    <string name="dev_opt_description">Logs and custom protocol files</string>
     <string name="extension_files">Protocol customisation files (CSV)</string>
     <string name="conversions">Data Conversions</string>
     <string name="data_items">Data items</string>
@@ -163,7 +163,7 @@ period of time while the ECU recalibrates itself.
     <string name="extension_loading">Customisation loading</string>
     <string name="check_cust_settings">Please check your customisation settings\n</string>
     <string name="obd_options">OBD options </string>
-    <string name="obd_opt_description">Options for OBD protocol / vehicle communication </string>
+    <string name="obd_opt_description">Adapter, connection type and timing</string>
     <string name="select_protocol">Preferred OBD protocol </string>
     <string name="plugin_manager">Plugin manager</string>
     <string name="configure">Configure</string>
@@ -203,7 +203,7 @@ period of time while the ECU recalibrates itself.
     <string name="reset_preselections">Reset last pre-selections</string>
     <string name="use_last_settings_description">Use last settings at startup (BT address, ECU address, Display items …)</string>
     <string name="use_last_settings">Use last settings</string>
-    <string name="common_settings_description">Common settings for app control</string>
+    <string name="common_settings_description">Language, startup and screen behavior</string>
     <string name="secure_connect">Secure connection</string>
     <string name="secure_connect_description">Use encrypted Bluetooth connection</string>
     <string name="elm_options">ELM options</string>
@@ -253,8 +253,8 @@ period of time while the ECU recalibrates itself.
         <item>@string/ERROR</item>
     </string-array>
     <!-- CSV export options -->
-    <string name="csv_export_options">CSV export options</string>
-    <string name="csv_export_description">Options for formatting CSV export files</string>
+    <string name="csv_export_options">CSV export</string>
+    <string name="csv_export_description">Delimiters, quoting and sharing</string>
     <string name="csv_field_delimiter">CSV field delimiter</string>
     <string name="csv_field_delimiter_description">Delimiter character(s) between CSV data fields</string>
     <string name="csv_rec_delimiter">CSV record delimiter</string>

@@ -2,14 +2,15 @@
     android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <Button android:id="@+id/group_title" style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="start|center_vertical"
-        android:focusable="false"/>
+        android:focusable="false" android:paddingStart="4dp" android:paddingEnd="6dp"
+        android:textColor="@color/ink" android:textSize="16sp"/>
     <LinearLayout android:id="@+id/sensor_body" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:background="@drawable/sensor_surface" android:paddingEnd="14dp" android:paddingStart="2dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
             <ImageButton android:id="@+id/favorite" android:layout_width="48dp" android:layout_height="48dp"
                 android:focusable="false" android:background="?attr/selectableItemBackgroundBorderless"/>
             <TextView android:id="@+id/obd_label" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="wrap_content" android:paddingEnd="8dp" android:textSize="15sp"/>
+                android:layout_height="wrap_content" android:paddingEnd="8dp" android:textSize="16sp"/>
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="end">
                 <TextView android:id="@+id/obd_value" android:layout_width="wrap_content" android:maxWidth="140dp"
                     android:layout_height="wrap_content" android:gravity="end" android:textSize="21sp" android:fontFeatureSettings="tnum" android:fontFamily="sans-serif-medium"/>
@@ -17,8 +18,11 @@
                     android:textSize="13sp" android:textColor="?android:textColorSecondary"/>
             </LinearLayout>
         </LinearLayout>
+        <TextView android:id="@+id/status_lines" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginStart="48dp" android:paddingBottom="4dp"
+            android:textSize="14sp" android:lineSpacingExtra="3dp" android:textColor="?android:textColorSecondary" android:visibility="gone"/>
         <ProgressBar android:id="@+id/bar" style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginStart="48dp"
+            android:layout_width="match_parent" android:layout_height="2dp" android:layout_marginStart="48dp"
             android:visibility="gone" android:max="100"/>
     </LinearLayout>
 </LinearLayout>

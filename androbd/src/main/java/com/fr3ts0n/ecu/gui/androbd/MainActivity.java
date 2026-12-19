@@ -27,7 +27,6 @@ import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -913,6 +912,7 @@ public class MainActivity extends PluginManager
     private boolean inMore;
     private int liveScroll;
     private Set<Integer> knownEcus = new java.util.TreeSet<>();
+    private int demoAddress;
     private boolean awaitingGauges;
     private boolean adapterChanged;
 
@@ -930,11 +930,16 @@ public class MainActivity extends PluginManager
                 : mode == MODE.FILE ? getString(R.string.saved_data)
                 : active && connectionStatus != null ? connectionStatus : getString(R.string.offline_label));
         TextView detail = findViewById(R.id.vehicle_detail);
-        detail.setText(mode == MODE.DEMO ? getString(R.string.session_demo)
+        String demoDetail = demoAddress == 0 ? getString(R.string.session_demo)
+                : getString(R.string.session_demo_detail, String.format("0x%X", demoAddress));
+        detail.setText(mode == MODE.DEMO ? demoDetail
                 : mode == MODE.ONLINE ? CommService.medium.toString()
-                : mode == MODE.FILE ? getString(R.string.library_title) : getString(R.string.connection_help));
+                : mode == MODE.FILE ? getString(R.string.saved_hint) : getString(R.string.connect_hint));
         MaterialButton connect = findViewById(R.id.connect_vehicle);
-        connect.setText(active ? R.string.live_title : R.string.action_connect);
+        connect.setText(mode == MODE.FILE ? R.string.obd_data : active ? R.string.open_live : R.string.action_connect);
+        findViewById(R.id.recent_values).setOnClickListener(v -> navigate(R.id.nav_live));
+        findViewById(R.id.recent_values).setVisibility(mode == MODE.FILE ? View.GONE : View.VISIBLE);
+        findViewById(R.id.snapshot_heading).setVisibility(mode == MODE.FILE ? View.GONE : View.VISIBLE);
         connect.setIconResource(active ? R.drawable.nav_live : R.drawable.nav_link);
         connect.setOnClickListener(v -> {
             if (active) navigate(R.id.nav_live);
@@ -978,8 +983,8 @@ public class MainActivity extends PluginManager
     private void navigate(int destination) {
         if (menu == null) return;
         cancelGaugeRequest();
+        if (dataViewMode == DATA_VIEW_MODE.FILTERED) setDataViewMode(DATA_VIEW_MODE.LIST);
         if (destination == R.id.nav_home) {
-            if (dataViewMode == DATA_VIEW_MODE.FILTERED) setDataViewMode(DATA_VIEW_MODE.LIST);
             setObdService(ObdProt.OBD_SVC_NONE, getString(R.string.app_name));
         } else if (destination == R.id.nav_more) {
             showCommands(R.string.nav_more, R.id.settings, R.id.day_night_mode, R.id.save, R.id.load,
@@ -1036,33 +1041,105 @@ public class MainActivity extends PluginManager
             session.render(this);
             findViewById(R.id.fault_summary).setOnClickListener(v -> runCommand(R.id.service_codes));
         }
-        int gap = Math.round(16 * getResources().getDisplayMetrics().density);
+        findViewById(R.id.summary_heading).setVisibility(View.GONE);
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        LinearLayout group = null;
         for (int id : commands) {
-            int section = id == R.id.settings ? R.string.more_options
+            int section = id == R.id.settings ? R.string.preferences_label
                     : id == R.id.save ? R.string.library_title
                     : id == R.id.plugin_manager || id == R.id.service_testcontrol ? R.string.tools : 0;
-            if (section != 0) {
-                TextView heading = new TextView(this);
-                heading.setTextAppearance(R.style.SectionLabel);
-                heading.setText(section);
-                heading.setPadding(gap / 2, rows.getChildCount() > 1 ? gap : 0, 0, gap / 3);
-                rows.addView(heading);
+            if (section != 0 || group == null) {
+                if (section != 0) {
+                    TextView heading = new TextView(this);
+                    heading.setTextAppearance(R.style.SectionLabel);
+                    heading.setText(section);
+                    heading.setPadding(0, group == null ? 0 : 20 * dp, 0, 9 * dp);
+                    rows.addView(heading);
+                }
+                group = new LinearLayout(this);
+                group.setOrientation(LinearLayout.VERTICAL);
+                group.setBackgroundResource(R.drawable.panel);
+                group.setClipToOutline(true);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+                if (section == 0) params.topMargin = 12 * dp;
+                rows.addView(group, params);
+            } else {
+                View rule = new View(this);
+                rule.setBackgroundColor(getColor(R.color.stroke));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, 1);
+                params.setMarginStart(53 * dp);
+                group.addView(rule, params);
             }
-            MenuItem command = menu.findItem(id);
-            MaterialButton row = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            row.setText(id == R.id.load ? getString(R.string.library_title) : command.getTitle());
-            row.setEnabled(command.isEnabled() && (id != R.id.save || !mPidAdapter.isEmpty() || !mDfcAdapter.isEmpty() || !mVidAdapter.isEmpty()));
-            row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            row.setMinHeight(gap * 4);
-            row.setCornerRadius(gap);
-            row.setStrokeWidth(0);
-            row.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.panel)));
-            if (row.isEnabled()) row.setTextColor(getColor(id == R.id.service_clearcodes ? R.color.danger : R.color.ink));
-            row.setIcon(command.getIcon() == null ? null : command.getIcon().mutate());
-            row.setIconPadding(gap);
-            row.setOnClickListener(v -> runCommand(id));
-            rows.addView(row);
+            addTool(group, id);
         }
+    }
+
+    private int selectedTheme() {
+        String[] keys = getResources().getStringArray(R.array.theme_mode_values);
+        int index = Arrays.asList(keys).indexOf(getThemeModePref(prefs));
+        return Math.max(0, Math.min(index, getResources().getStringArray(R.array.theme_mode_entries).length - 1));
+    }
+
+    private void addTool(LinearLayout group, int id) {
+        MenuItem command = menu.findItem(id);
+        View row = getLayoutInflater().inflate(R.layout.tool_action, group, false);
+        TextView label = row.findViewById(R.id.tool_label);
+        TextView detail = row.findViewById(R.id.tool_detail);
+        android.widget.ImageView icon = row.findViewById(R.id.tool_icon);
+        label.setText(command.getTitle());
+        icon.setImageDrawable(command.getIcon());
+        int hint = 0;
+        if (id == R.id.settings) {
+            icon.setImageResource(R.drawable.tune);
+            hint = R.string.settings_detail;
+        } else if (id == R.id.day_night_mode) {
+            icon.setImageResource(R.drawable.dial_theme);
+            label.setText(R.string.theme_choice);
+            detail.setText(getResources().getStringArray(R.array.theme_mode_entries)[selectedTheme()]);
+        } else if (id == R.id.save) {
+            icon.setImageResource(R.drawable.session_save);
+            label.setText(R.string.save_short);
+        } else if (id == R.id.load) {
+            icon.setImageResource(R.drawable.archive_box);
+            label.setText(R.string.open_library);
+            hint = R.string.library_detail;
+        } else if (id == R.id.plugin_manager) {
+            hint = R.string.plugins_detail;
+        } else if (id == R.id.reset_preselections) {
+            icon.setImageResource(R.drawable.reset_outline);
+            label.setText(R.string.reset_action);
+        } else if (id == R.id.service_codes) {
+            label.setText(R.string.fault_count);
+            hint = R.string.codes_detail;
+        } else if (id == R.id.service_freezeframes) {
+            icon.setImageResource(R.drawable.clock_back);
+            label.setText(R.string.frame_label);
+            hint = R.string.frames_detail;
+        } else if (id == R.id.service_vid_data) {
+            label.setText(R.string.vehicle_label);
+            hint = R.string.vehicle_detail_label;
+        } else if (id == R.id.service_testcontrol) {
+            label.setText(R.string.test_label);
+            hint = R.string.tests_detail;
+        } else if (id == R.id.service_clearcodes) {
+            icon.setImageResource(R.drawable.bin_outline);
+            label.setTextColor(getColor(R.color.danger));
+        }
+        icon.setColorFilter(getColor(id == R.id.service_clearcodes ? R.color.danger : R.color.signal));
+        boolean enabled = command.isEnabled() && (id != R.id.save || !mPidAdapter.isEmpty()
+                || !mDfcAdapter.isEmpty() || !mVidAdapter.isEmpty());
+        if (!enabled) {
+            hint = id == R.id.save ? R.string.no_current_data : R.string.unavailable_label;
+            label.setTextColor(getColor(R.color.muted));
+            icon.setColorFilter(getColor(R.color.muted));
+        }
+        if (hint != 0) detail.setText(hint);
+        if (detail.getText().length() == 0) detail.setVisibility(View.GONE);
+        if (!enabled || id == R.id.save || id == R.id.service_clearcodes || id == R.id.reset_preselections)
+            row.findViewById(R.id.tool_arrow).setVisibility(View.GONE);
+        row.setOnClickListener(v -> runCommand(id));
+        row.setEnabled(enabled);
+        group.addView(row);
     }
 
     private void showFault(int position) {
@@ -1107,6 +1184,10 @@ public class MainActivity extends PluginManager
     {
         if (inMore || inDiagnostics) {
             navigate(R.id.nav_home);
+            return;
+        }
+        if (dataViewMode == DATA_VIEW_MODE.FILTERED && getListAdapter() == mPidAdapter) {
+            setDataViewMode(DATA_VIEW_MODE.LIST);
             return;
         }
         if (getListAdapter() == pluginHandler)
@@ -1173,10 +1254,12 @@ public class MainActivity extends PluginManager
         {
             // Display and UI Management
             if(id == R.id.day_night_mode) {
-                // quick toggle: force the opposite of what's currently displayed
-                boolean currentlyDark = (getResources().getConfiguration().uiMode
-                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-                prefs.edit().putString(THEME_MODE, currentlyDark ? "light" : "dark").apply();
+                String[] keys = getResources().getStringArray(R.array.theme_mode_values);
+                new MaterialAlertDialogBuilder(this).setTitle(R.string.theme_choice)
+                        .setSingleChoiceItems(R.array.theme_mode_entries, selectedTheme(), (dialog, index) -> {
+                            dialog.dismiss();
+                            if (index < keys.length) prefs.edit().putString(THEME_MODE, keys[index]).apply();
+                        }).setNegativeButton(android.R.string.cancel, null).show();
                 return true;
             }
 
@@ -1198,8 +1281,12 @@ public class MainActivity extends PluginManager
 
             // Application Settings and Configuration
             if(id == R.id.reset_preselections) {
-                clearPreselections();
-                recreate();
+                new MaterialAlertDialogBuilder(this).setTitle(R.string.reset_action)
+                        .setMessage(R.string.reset_detail)
+                        .setPositiveButton(R.string.reset_action, (d,i) -> {
+                            clearPreselections();
+                            recreate();
+                        }).setNegativeButton(android.R.string.cancel, null).show();
                 return true;
             }
 
@@ -1859,7 +1946,9 @@ public class MainActivity extends PluginManager
         knownEcus = new java.util.TreeSet<>(ecuAdresses);
         if (mode == MODE.DEMO && !knownEcus.isEmpty()) {
             int selected = prefs.getInt("demo_ecu", 0x7E8);
-            CommService.elm.setEcuAddress(knownEcus.contains(selected) ? selected : knownEcus.iterator().next());
+            demoAddress = knownEcus.contains(selected) ? selected : knownEcus.iterator().next();
+            CommService.elm.setEcuAddress(demoAddress);
+            updateHome();
             return;
         }
         promptEcu(knownEcus, false);
@@ -1901,6 +1990,10 @@ public class MainActivity extends PluginManager
                                 int address = addrArray[which];
                                 // set address
                                 CommService.elm.setEcuAddress(address);
+                                if (mode == MODE.DEMO) {
+                                    demoAddress = address;
+                                    updateHome();
+                                }
                                 // set this as preference (preference change will trigger ELM command)
                                 prefs.edit().putInt(mode == MODE.DEMO ? "demo_ecu" : PRESELECT.LAST_ECU_ADDRESS.toString(), address)
                                         .apply();
@@ -2148,6 +2241,7 @@ public class MainActivity extends PluginManager
         {
             session.reset();
             knownEcus.clear();
+            demoAddress = 0;
             engineWarning = false;
             mPidAdapter.resetTimes();
             liveScroll = 0;
@@ -2555,6 +2649,7 @@ public class MainActivity extends PluginManager
             liveScroll = getListView().getFirstVisiblePosition();
             if (mode == MODE.ONLINE || mode == MODE.DEMO) session.capture(mPidAdapter, prefs);
         }
+        mListView.findViewById(R.id.show_sensors).setVisibility(View.GONE);
         browser.activate(newObdService == ObdProt.OBD_SVC_DATA);
         setContentView(mListView);
         findViewById(R.id.mil_warning).setVisibility(engineWarning ? View.VISIBLE : View.GONE);
@@ -2921,7 +3016,14 @@ public class MainActivity extends PluginManager
             switch (dataViewMode)
             {
                 case LIST:
+                    if (currDataAdapter == mPidAdapter && obdService == ObdProt.OBD_SVC_DATA) {
+                        getListView().clearChoices();
+                        browser.activate(true);
+                        mListView.findViewById(R.id.sensor_tools).setVisibility(View.VISIBLE);
+                        mListView.findViewById(R.id.show_sensors).setVisibility(View.GONE);
+                    }
                     setFiltered(false);
+                    if (currDataAdapter == mPidAdapter) browser.changed();
                     getListView().setChoiceMode(ListView.CHOICE_MODE_MULTIPLE_MODAL);
                     this.dataViewMode = dataViewMode;
                     break;
@@ -2930,8 +3032,11 @@ public class MainActivity extends PluginManager
                     if (getListView().getCheckedItemCount() > 0)
                     {
                         browser.selectedOnly();
-                    findViewById(R.id.sensor_tools).setVisibility(View.GONE);
-                    setFiltered(true);
+                        findViewById(R.id.sensor_tools).setVisibility(View.GONE);
+                        View show = findViewById(R.id.show_sensors);
+                        show.setVisibility(View.VISIBLE);
+                        show.setOnClickListener(v -> setDataViewMode(DATA_VIEW_MODE.LIST));
+                        setFiltered(true);
                         getListView().setChoiceMode(ListView.CHOICE_MODE_SINGLE);
                         this.dataViewMode = dataViewMode;
                     }

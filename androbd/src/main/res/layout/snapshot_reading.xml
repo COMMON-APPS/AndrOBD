@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="36dp"
+    android:gravity="center_vertical">
+    <TextView android:id="@+id/obd_label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:textSize="15sp" android:textColor="@color/ink" android:paddingStart="0dp" android:paddingEnd="12dp"/>
+    <TextView android:id="@+id/obd_value" android:layout_width="wrap_content" android:maxWidth="132dp"
+        android:gravity="end" android:layout_height="wrap_content" android:fontFeatureSettings="tnum"
+        android:textSize="17sp" android:fontFamily="sans-serif-medium" android:textColor="@color/ink"/>
+    <TextView android:id="@+id/obd_units" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="?android:textColorSecondary" android:textSize="13sp" android:paddingStart="5dp" android:paddingEnd="0dp"/>
+</LinearLayout>

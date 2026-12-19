@@ -339,6 +339,7 @@ public class DashBoardActivity extends AppCompatActivity
 
     private void arrange(boolean on) {
         arranging = on;
+        findViewById(R.id.dashboard_hint).setVisibility(on ? View.VISIBLE : View.GONE);
         ((android.widget.TextView)findViewById(R.id.dashboard_hint)).setText(on ? R.string.arrange : R.string.gauge_actions);
         ((android.widget.TextView)findViewById(R.id.edit_dashboard)).setText(on ? android.R.string.ok : R.string.edit_short);
         adapter.setOnItemLongClickListener(on ? null : this);

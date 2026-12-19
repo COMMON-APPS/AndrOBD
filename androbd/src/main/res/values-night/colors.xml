@@ -1,16 +1,16 @@
 <resources>
     <bool name="light_system_bars">false</bool>
-    <color name="canvas">#0E141B</color>
-    <color name="panel">#171F29</color>
-    <color name="ink">#F1F5F8</color>
-    <color name="muted">#A7B5C4</color>
-    <color name="signal">#5BD8C5</color>
-    <color name="row_activated">#173A38</color>
-    <color name="stroke">#2D3946</color>
+    <color name="canvas">#0C1017</color>
+    <color name="panel">#161D28</color>
+    <color name="ink">#F0F4FC</color>
+    <color name="muted">#A4B2C7</color>
+    <color name="signal">#8DB9FF</color>
+    <color name="row_activated">#20395D</color>
+    <color name="stroke">#2A3545</color>
     <color name="success">#65D69A</color>
     <color name="caution">#F5BB63</color>
     <color name="danger">#FF8585</color>
-    <color name="on_signal">#08211D</color>
-    <color name="elevated">#202B37</color>
-    <color name="blue">#8EBCEB</color>
+    <color name="on_signal">#081B38</color>
+    <color name="elevated">#202B3A</color>
+    <color name="blue">#62D9C6</color>
 </resources>

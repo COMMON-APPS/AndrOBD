@@ -3,7 +3,7 @@
                   android:icon="@drawable/ic_build"
                   android:title="@string/settings">
 
-    <PreferenceScreen android:key="appearance" android:title="@string/appearance" android:icon="@drawable/ic_daynight">
+    <PreferenceScreen android:key="appearance" android:summary="@string/appearance_hint" android:title="@string/appearance" android:icon="@drawable/dial_theme">
         <ListPreference
             android:defaultValue="system"
             android:dialogTitle="@string/theme_mode"
@@ -18,7 +18,7 @@
         <SwitchPreferenceCompat android:key="compact" android:title="@string/compact"/>
         <SwitchPreferenceCompat android:key="motion" android:title="@string/motion" android:defaultValue="true"/>
     </PreferenceScreen>
-    <PreferenceScreen android:key="vehicle_data" android:title="@string/data_settings" android:icon="@drawable/nav_vehicle">
+    <PreferenceScreen android:key="vehicle_data" android:summary="@string/data_hint" android:title="@string/data_settings" android:icon="@drawable/nav_vehicle">
         <ListPreference
             android:defaultValue="0"
             android:dialogTitle="@string/measure_system"
@@ -49,7 +49,7 @@
                 />
 
     </PreferenceScreen>
-    <PreferenceScreen android:key="dash_options" android:title="@string/dashboard" android:icon="@drawable/nav_dial">
+    <PreferenceScreen android:key="dash_options" android:summary="@string/instruments_hint" android:title="@string/dashboard" android:icon="@drawable/nav_dial">
         <ListPreference android:key="instrument_layout" android:title="@string/dashboard_mode"
             android:entries="@array/layouts" android:entryValues="@array/layout_keys" android:defaultValue="mixed"/>
         <SeekBarPreference android:key="hud_brightness" android:title="@string/hud_brightness"
@@ -57,7 +57,7 @@
     </PreferenceScreen>
     <PreferenceScreen
         android:key="screen_common_settings"
-        android:icon="@drawable/ic_settings"
+        android:icon="@drawable/tune"
         android:summary="@string/common_settings_description"
         android:title="@string/common_settings">
 
@@ -232,7 +232,7 @@
 
     <PreferenceScreen
         android:key="screen_csv_export_options"
-        android:icon="@drawable/ic_save"
+        android:icon="@drawable/session_save"
         android:summary="@string/csv_export_description"
         android:title="@string/csv_export_options"
         >
@@ -300,7 +300,7 @@
         <PreferenceCategory
             android:title="@string/extension_files">
             <Preference
-                android:icon="@drawable/ic_action_load"
+                android:icon="@drawable/archive_box"
                 android:key="ext_file_conversions"
                 android:summary="@string/select_extension"
                 android:title="@string/conversions"
@@ -311,7 +311,7 @@
                     />
             </Preference>
             <Preference
-                android:icon="@drawable/ic_action_load"
+                android:icon="@drawable/archive_box"
                 android:key="ext_file_dataitems"
                 android:summary="@string/select_extension"
                 android:title="@string/data_items"

@@ -1,7 +1,6 @@
 package com.fr3ts0n.ecu.gui.androbd;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.text.format.Formatter;
 import android.view.View;
@@ -30,20 +29,26 @@ final class RecordingLibrary {
     private String query = "";
     private boolean byName;
     private AlertDialog dialog;
+    private TextView empty;
+    private boolean readable;
 
     RecordingLibrary(MainActivity host, Executor executor) {
         this.host = host;
         this.executor = executor;
-        rows = new ArrayAdapter<>(host, android.R.layout.simple_list_item_2, android.R.id.text1) {
+        rows = new ArrayAdapter<>(host, R.layout.recording_entry, R.id.recording_name) {
             @Override public View getView(int pos, View recycled, ViewGroup parent) {
                 View row = super.getView(pos, recycled, parent);
                 File f = visible.get(pos);
-                TextView subtitle = row.findViewById(android.R.id.text2);
-                subtitle.setSingleLine(false);
-                String date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(f.lastModified()));
+                TextView subtitle = row.findViewById(R.id.recording_meta);
+                TextView title = row.findViewById(R.id.recording_name);
+                String name = f.getName();
+                if (name.matches("[0-9]{4}([.][0-9]{2}){2}-[0-9]{2}([.][0-9]{2}){2}[.]obd"))
+                    title.setText(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(new Date(f.lastModified())));
                 String extra = host.getSharedPreferences("measurements", 0).getString(f.getName(), "");
-                subtitle.setText(date + " · " + Formatter.formatShortFileSize(host, f.length()) + (extra.isEmpty() ? "" : "\n" + extra));
-                row.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                // Earlier versions stored an English plural even for a single sensor.
+                if (extra.startsWith("1 sensors · "))
+                    extra = host.getResources().getQuantityString(R.plurals.saved_meta, 1, 1, extra.substring("1 sensors · ".length()));
+                subtitle.setText((extra.isEmpty() ? "" : extra + " · ") + Formatter.formatShortFileSize(host, f.length()));
                 return row;
             }
         };
@@ -72,21 +77,25 @@ final class RecordingLibrary {
         content.setPadding(inset, inset, inset, 0);
         SearchView search = new SearchView(host);
         search.setIconifiedByDefault(false);
+        search.setBackgroundResource(R.drawable.panel);
+        search.findViewById(androidx.appcompat.R.id.search_plate).setBackground(null);
         search.setQueryHint(host.getString(R.string.recording_search));
         search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             public boolean onQueryTextSubmit(String q) { search.clearFocus(); return true; }
             public boolean onQueryTextChange(String q) { query = q.toLowerCase(Locale.ROOT); refresh(); return true; }
         });
         content.addView(search);
-        TextView empty = new TextView(host);
+        empty = new TextView(host);
         empty.setPadding(inset, inset, inset, inset);
         empty.setText(R.string.loading_data);
         content.addView(empty);
         ListView list = new ListView(host);
         list.setAdapter(rows);
+        list.setDivider(null);
         list.setEmptyView(empty);
         list.setOnItemClickListener((parent, view, index, id) -> actions(visible.get(index)));
         content.addView(list);
+        list.setPadding(0, inset / 2, 0, 0);
         dialog = new MaterialAlertDialogBuilder(host).setTitle(R.string.library_title).setView(content)
                 .setNeutralButton(R.string.sort_recordings, null).setNegativeButton(android.R.string.cancel, null).show();
         dialog.getButton(-3).setOnClickListener(v -> {
@@ -99,7 +108,8 @@ final class RecordingLibrary {
             File[] saved = dir == null ? null : dir.listFiles(f -> f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".obd"));
             host.runOnUiThread(() -> {
                 if (!dialog.isShowing()) return;
-                if (saved != null) Collections.addAll(files, saved);
+                readable = saved != null;
+                if (readable) Collections.addAll(files, saved);
                 empty.setText(saved == null ? R.string.file_error : R.string.no_obd_files_found);
                 refresh();
             });
@@ -111,10 +121,13 @@ final class RecordingLibrary {
         visible.clear();
         rows.setNotifyOnChange(false);
         rows.clear();
-        for (File file : files) if (file.getName().toLowerCase(Locale.ROOT).contains(query)) {
+        for (File file : files) if (file.getName().toLowerCase(Locale.ROOT).contains(query)
+                || DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM)
+                    .format(new Date(file.lastModified())).toLowerCase(Locale.ROOT).contains(query)) {
             visible.add(file);
             rows.add(file.getName());
         }
+        if (readable) empty.setText(files.isEmpty() ? R.string.no_obd_files_found : R.string.no_recording_matches);
         rows.notifyDataSetChanged();
     }
 

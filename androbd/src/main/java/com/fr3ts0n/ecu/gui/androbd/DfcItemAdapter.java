@@ -21,7 +21,6 @@ package com.fr3ts0n.ecu.gui.androbd;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.fr3ts0n.ecu.EcuCodeItem;
@@ -30,7 +29,6 @@ import com.fr3ts0n.pvs.IndexedProcessVar;
 import com.fr3ts0n.pvs.PvList;
 
 import java.util.Collection;
-import java.util.Objects;
 
 /**
  * Adapter to display OBD DFCs
@@ -59,50 +57,16 @@ public class DfcItemAdapter extends ObdItemAdapter
 		// get data PV
 		IndexedProcessVar currPv = (IndexedProcessVar) getItem(position);
 
-		if (v == null)
-		{
-			v = mInflater.inflate(R.layout.obd_item, parent, false);
-		}
-
-		// Show icon
-		ImageView ivIcon = v.findViewById(R.id.obd_icon);
-		ivIcon.setImageResource(R.drawable.ic_code);
-		try
-		{
-			// Show icon based on code status (pending/permanent/normal)
-			Integer svc = (Integer)currPv.get(EcuCodeItem.FID_STATUS);
-			switch(svc)
-			{
-				case ObdProt.OBD_SVC_PENDINGCODES:
-					ivIcon.setImageResource(R.drawable.ic_history);
-					break;
-
-				case ObdProt.OBD_SVC_PERMACODES:
-					ivIcon.setImageResource(android.R.drawable.ic_dialog_alert);
-					break;
-			}
-		}
-		catch(Exception ex) { /* ignore */ }
-
-		ivIcon.setVisibility(View.VISIBLE);
-        TextView state = v.findViewById(R.id.obd_value);
+        if (v == null) v = mInflater.inflate(R.layout.fault_entry, parent, false);
+        TextView state = v.findViewById(R.id.fault_state);
         Object status = currPv.get(EcuCodeItem.FID_STATUS);
         state.setText(Integer.valueOf(ObdProt.OBD_SVC_PENDINGCODES).equals(status) ? R.string.pending_code
                 : Integer.valueOf(ObdProt.OBD_SVC_PERMACODES).equals(status) ? R.string.permanent_code
                 : R.string.confirmed);
-        state.setTextSize(14);
-        state.setTextColor(getContext().getColor(R.color.muted));
-
-		TextView tvDescr = v.findViewById(R.id.obd_label);
-		TextView tvValue = v.findViewById(R.id.obd_units);
-
-		tvValue.setTextColor(getContext().getColor(R.color.caution));
-		tvValue.setTextSize(20);
-		tvValue.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-		ivIcon.setColorFilter(getContext().getColor(R.color.caution));
-		tvValue.setText(String.valueOf(Objects.requireNonNull(currPv).get(EcuCodeItem.FID_CODE)));
-		tvDescr.setText(String.valueOf(currPv.get(EcuCodeItem.FID_DESCRIPT)));
-
+        TextView code = v.findViewById(R.id.fault_code);
+        TextView description = v.findViewById(R.id.fault_description);
+        code.setText(String.valueOf(currPv.get(EcuCodeItem.FID_CODE)));
+        description.setText(String.valueOf(currPv.get(EcuCodeItem.FID_DESCRIPT)));
 		return v;
 	}
 

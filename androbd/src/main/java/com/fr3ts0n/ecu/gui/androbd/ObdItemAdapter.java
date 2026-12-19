@@ -62,11 +62,13 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         TextView tvDescr;
         TextView tvValue;
         TextView tvUnits;
+        TextView flags;
         ProgressBar progressBar;
         
         ViewHolder(View convertView) {
             tvDescr = convertView.findViewById(R.id.obd_label);
             tvValue = convertView.findViewById(R.id.obd_value);
+            flags = convertView.findViewById(R.id.status_lines);
             tvUnits = convertView.findViewById(R.id.obd_units);
             progressBar = convertView.findViewById(R.id.bar);
         }
@@ -118,6 +120,17 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         Object value = pv.get(EcuDataPv.FID_VALUE);
         String formatted = formatValue(pv);
         String units = pv.getUnits();
+        boolean multiline = SensorStatus.isBitmap(formatted);
+        if (holder.flags != null) {
+            holder.flags.setVisibility(multiline ? View.VISIBLE : View.GONE);
+            holder.tvValue.setVisibility(multiline ? View.GONE : View.VISIBLE);
+            if (multiline && !formatted.equals(holder.flags.getTag())) {
+                holder.flags.setTag(formatted);
+                holder.flags.setText(SensorStatus.describe(formatted, getContext()));
+            }
+        } else if (multiline) {
+            formatted = SensorStatus.describe(formatted, getContext());
+        }
         long timestamp = lastUpdate(pv);
         boolean stale = allowDataUpdates && timestamp > 0 && System.currentTimeMillis() - timestamp > 15000;
         if (stale) units = getContext().getString(R.string.stale_reading) + " · " + units;
@@ -128,7 +141,7 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         if (holder.tvValue.getCurrentTextColor() != color) holder.tvValue.setTextColor(color);
         if (pv.get(EcuDataPv.FID_MIN) instanceof Number min && pv.get(EcuDataPv.FID_MAX) instanceof Number max
                 && max.doubleValue() > min.doubleValue() && value instanceof Number number
-                && !android.text.TextUtils.isEmpty(pv.getUnits()) && !stale) {
+                && !android.text.TextUtils.isEmpty(pv.getUnits()) && !stale && !multiline) {
             holder.progressBar.setVisibility(View.VISIBLE);
             int tint = pv.get(EcuDataPv.FID_COLOR) == null ? getContext().getColor(R.color.signal)
                     : ColorAdapter.visibleColor(getContext(), pv);

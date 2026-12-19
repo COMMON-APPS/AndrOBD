@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LinearLayout
     android:id="@+id/obd_list"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,16 +9,22 @@
     android:paddingLeft="12dp" android:paddingRight="12dp">
     <TextView android:id="@+id/mil_warning" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:padding="12dp" android:textStyle="bold"
+        android:drawableStart="@drawable/engine_outline" android:drawablePadding="10dp" android:drawableTint="@color/caution" android:gravity="center_vertical"
         android:textColor="@color/caution" android:text="@string/mil_warning" android:visibility="gone" />
     <LinearLayout android:id="@+id/sensor_tools" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="4dp">
         <androidx.appcompat.widget.SearchView android:id="@+id/find_sensor" android:layout_width="0dp"
-            android:layout_weight="1" android:layout_height="48dp" android:background="@drawable/panel"/>
-        <Button android:id="@+id/sensor_filter" style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/all_sensors"/>
+            android:layout_weight="1" android:layout_height="48dp" android:background="@drawable/panel"
+            app:queryBackground="@android:color/transparent" app:submitBackground="@android:color/transparent"/>
+        <ImageButton android:id="@+id/sensor_filter" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/star_off"
+            android:contentDescription="@string/favorites" android:layout_marginStart="6dp"/>
         <Button android:id="@+id/select_sensors" style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/choose"/>
     </LinearLayout>
+    <Button android:id="@+id/show_sensors" style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"
+        android:text="@string/show_sensors"/>
     <TextView android:id="@+id/empty_readings" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
         android:textColor="@color/muted" android:textSize="17sp" android:visibility="gone"

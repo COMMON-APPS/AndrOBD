@@ -22,6 +22,14 @@ import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
 public class CockpitLayoutTest {
+    @Test public void bitmapStatesKeepBothActiveAndInactiveFlags() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String expected = context.getString(R.string.flag_state, "A", context.getString(R.string.flag_set))
+                + "\n" + context.getString(R.string.flag_state, "B", context.getString(R.string.flag_clear));
+        assertEquals(expected, SensorStatus.describe("(*)  A\n(  )  B", context));
+        assertEquals("35.4", SensorStatus.describe("35.4", context));
+    }
+
     @Test public void screensInflateInBothThemes() {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         instrumentation.runOnMainSync(() -> {
@@ -43,6 +51,7 @@ public class CockpitLayoutTest {
                     assertTrue(page.findViewById(android.R.id.list) instanceof ListView);
                 }
                 for (int layout : new int[]{R.layout.dashboard, R.layout.head_up, R.layout.obd_gauge,
+                        R.layout.fault_entry, R.layout.tool_action, R.layout.snapshot_reading, R.layout.recording_entry,
                         R.layout.sensor, R.layout.tools_page, R.layout.summary, R.layout.obd_item, R.layout.device_list, R.layout.device_name, R.layout.usb_list,
                         R.layout.plugininfo, R.layout.pid_customization, R.layout.modern_progress_dialog}) {
                     FrameLayout parent = new FrameLayout(themed);

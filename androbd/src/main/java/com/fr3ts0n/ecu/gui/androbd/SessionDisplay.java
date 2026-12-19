@@ -14,7 +14,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 final class SessionDisplay {
-    private final ArrayList<String> readings = new ArrayList<>();
+    private record Reading(String name, String value, String units) {}
+    private final ArrayList<Reading> readings = new ArrayList<>();
     private int codes = -1;
     private long sampledAt;
 
@@ -49,7 +50,9 @@ final class SessionDisplay {
                 long time = adapter.lastUpdate(pv);
                 if (time == 0) continue;
                 sampledAt = sampledAt == 0 ? time : Math.min(sampledAt, time);
-                readings.add(pv.get(EcuDataPv.FID_DESCRIPT) + "   " + ObdItemAdapter.formatValue(pv) + " " + pv.getUnits());
+                String value = ObdItemAdapter.formatValue(pv);
+                readings.add(new Reading(String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT)),
+                        SensorStatus.describe(value, adapter.getContext()), pv.getUnits()));
             }
         }
     }
@@ -64,20 +67,26 @@ final class SessionDisplay {
         lamp.setTextColor(host.getColor(lampOn() ? R.color.caution : R.color.ink));
         LinearLayout rows = host.findViewById(R.id.recent_values);
         if (rows == null || rows.getChildCount() != 0) return;
-        if (readings.isEmpty()) addLine(rows, host.getString(R.string.no_samples), true);
+        if (readings.isEmpty()) addLine(rows, host.getString(R.string.no_samples));
         else {
-            for (String line : readings) addLine(rows, line, false);
+            for (Reading reading : readings) {
+                android.view.View row = host.getLayoutInflater().inflate(R.layout.snapshot_reading, rows, false);
+                ((TextView) row.findViewById(R.id.obd_label)).setText(reading.name());
+                ((TextView) row.findViewById(R.id.obd_value)).setText(reading.value());
+                ((TextView) row.findViewById(R.id.obd_units)).setText(reading.units());
+                rows.addView(row);
+            }
             addLine(rows, host.getString(R.string.recent_sample, host.getString(R.string.last_sample),
-                    DateFormat.getTimeInstance().format(new Date(sampledAt))), true);
+                    DateFormat.getTimeInstance().format(new Date(sampledAt))));
         }
     }
 
-    private void addLine(LinearLayout rows, String line, boolean small) {
+    private void addLine(LinearLayout rows, String line) {
         Context context = rows.getContext();
         TextView text = new TextView(context);
         text.setText(line);
-        text.setTextSize(small ? 14 : 16);
-        text.setTextColor(context.getColor(small ? R.color.muted : R.color.ink));
+        text.setTextSize(14);
+        text.setTextColor(context.getColor(R.color.muted));
         text.setPadding(0, 10, 0, 10);
         rows.addView(text);
     }
