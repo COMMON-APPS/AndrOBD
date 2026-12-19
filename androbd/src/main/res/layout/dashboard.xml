@@ -2,6 +2,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="12dp">
+    <Button android:id="@+id/exit_focus" style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/exit_focus"/>
+    <LinearLayout android:id="@+id/dashboard_controls" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical">
         <ImageButton android:id="@+id/dashboard_back" android:layout_width="48dp" android:layout_height="48dp"
@@ -9,12 +12,23 @@
             android:contentDescription="@string/nav_live"/>
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:text="@string/dashboard" android:textSize="21sp" android:textStyle="bold"/>
+        <Button android:id="@+id/edit_dashboard" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/edit_short"/>
         <Button android:id="@+id/show_hud" style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/hud_short" app:icon="@drawable/ic_headup"/>
+            android:text="@string/hud_short"/>
     </LinearLayout>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_margin="10dp" android:textColor="@color/muted" android:text="@string/gauge_hint"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/layout_mode" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/layout_short"/>
+        <Button android:id="@+id/open_chart" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/chart"/>
+        <Button android:id="@+id/focus" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/focus_mode"/>
+    </LinearLayout>
+    <TextView android:id="@+id/dashboard_hint" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_margin="10dp" android:textColor="@color/muted" android:text="@string/gauge_actions"/>
+    </LinearLayout>
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/dashboardGrid"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:clipToPadding="false"/>

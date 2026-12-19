@@ -5,6 +5,7 @@
         Compatible with Android 4.1+ using standard menu components
     -->
 
+    <item android:id="@+id/pause_plot" android:title="@string/pause_chart" app:showAsAction="ifRoom"/>
     <item android:id="@+id/full_chart" android:title="@string/full_chart" android:icon="@drawable/ic_visibility" app:showAsAction="ifRoom" />
     <item
         android:id="@+id/share"

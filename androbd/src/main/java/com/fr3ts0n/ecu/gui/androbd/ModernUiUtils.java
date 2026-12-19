@@ -30,10 +30,20 @@ import android.widget.ListView;
  * Compatible with Android 4.1+
  */
 public class ModernUiUtils {
+    static void theme(AppCompatActivity activity) {
+        var preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity);
+        if ("oled".equals(preferences.getString("theme_mode", "system")))
+            activity.getTheme().applyStyle(R.style.BlackSurface, true);
+        if (preferences.getBoolean("contrast", false))
+            activity.getTheme().applyStyle(R.style.StrongContrast, true);
+    }
+
     /** AppCompat may lay out content beneath the bar on edge-to-edge windows. */
     static void fitContent(AppCompatActivity activity) {
         View content = activity.findViewById(android.R.id.content);
         View decor = activity.getWindow().getDecorView();
+        if ("oled".equals(androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+                .getString("theme_mode", "system"))) content.setBackgroundColor(android.graphics.Color.BLACK);
         boolean light = activity.getResources().getBoolean(R.bool.light_system_bars);
         var controller = androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(), decor);
         controller.setAppearanceLightStatusBars(light);

@@ -42,6 +42,14 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 {
 	private final Context context;
 	private final int resourceId;
+    boolean focus;
+    boolean hud;
+    String layout;
+    void move(int from, int to) {
+        items.add(to, items.remove(from));
+        notifyItemMoved(from, to);
+    }
+
 	private final List<EcuDataPv> items = new ArrayList<>();
 	private OnItemLongClickListener longClickListener;
 
@@ -128,7 +136,17 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 				&& longClickListener.onItemLongClick(holder.getBindingAdapterPosition()));
 
 		// Get display color ...
-		int pidColor = ColorAdapter.visibleColor(context, currPv);
+		int pidColor = currPv.get(EcuDataPv.FID_COLOR) == null ? context.getColor(R.color.signal)
+                : ColorAdapter.visibleColor(context, currPv);
+        String key = SessionDisplay.key(currPv) + ":" + currPv.getUnits();
+        boolean digital = hud || focus || "digital".equals(layout) || ("mixed".equals(layout) && position > 0);
+        holder.gauge.configure(digital, MainActivity.prefs.getBoolean("motion", true),
+                MainActivity.prefs.getFloat("low:" + key, Float.NEGATIVE_INFINITY),
+                MainActivity.prefs.getFloat("high:" + key, Float.POSITIVE_INFINITY));
+        if (hud) holder.itemView.setBackgroundColor(android.graphics.Color.BLACK);
+        holder.itemView.setOnClickListener(v -> {
+            if (!hud) ((DashBoardActivity) context).instrumentOptions(holder.getBindingAdapterPosition());
+        });
 
 		// set new values for display
 		holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));

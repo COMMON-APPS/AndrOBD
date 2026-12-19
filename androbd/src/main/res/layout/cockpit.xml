@@ -5,6 +5,6 @@
         android:layout_height="0dp" android:layout_weight="1" />
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/navigation" android:saveEnabled="false" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@color/panel" app:labelVisibilityMode="labeled"
+        android:background="@color/panel" app:labelVisibilityMode="labeled" app:itemTextAppearanceActive="@style/NavCaption" app:itemTextAppearanceInactive="@style/NavCaption"
         app:itemHorizontalTranslationEnabled="false" app:menu="@menu/cockpit" />
 </LinearLayout>

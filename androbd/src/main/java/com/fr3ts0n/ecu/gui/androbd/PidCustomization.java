@@ -61,6 +61,7 @@ public class PidCustomization
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
         setContentView(R.layout.pid_customization);
         ModernUiUtils.fitContent(this);
 

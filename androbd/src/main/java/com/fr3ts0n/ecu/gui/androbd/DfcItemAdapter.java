@@ -85,6 +85,13 @@ public class DfcItemAdapter extends ObdItemAdapter
 		catch(Exception ex) { /* ignore */ }
 
 		ivIcon.setVisibility(View.VISIBLE);
+        TextView state = v.findViewById(R.id.obd_value);
+        Object status = currPv.get(EcuCodeItem.FID_STATUS);
+        state.setText(Integer.valueOf(ObdProt.OBD_SVC_PENDINGCODES).equals(status) ? R.string.pending_code
+                : Integer.valueOf(ObdProt.OBD_SVC_PERMACODES).equals(status) ? R.string.permanent_code
+                : R.string.confirmed);
+        state.setTextSize(14);
+        state.setTextColor(getContext().getColor(R.color.muted));
 
 		TextView tvDescr = v.findViewById(R.id.obd_label);
 		TextView tvValue = v.findViewById(R.id.obd_units);

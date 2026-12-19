@@ -115,6 +115,7 @@ public class MainActivityThemeModeTest
     public void themeModeToNightMode_mapsAllThreeStates()
     {
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES, MainActivity.themeModeToNightMode("dark"));
+        assertEquals(AppCompatDelegate.MODE_NIGHT_YES, MainActivity.themeModeToNightMode("oled"));
         assertEquals(AppCompatDelegate.MODE_NIGHT_NO, MainActivity.themeModeToNightMode("light"));
         assertEquals(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, MainActivity.themeModeToNightMode("system"));
     }

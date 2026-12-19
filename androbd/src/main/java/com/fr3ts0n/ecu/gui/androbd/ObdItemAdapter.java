@@ -72,6 +72,73 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         }
     }
     
+    SensorBrowser browser;
+    private final java.util.Map<IndexedProcessVar, Long> updates =
+            java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    long lastUpdate(EcuDataPv pv) {
+        Long time = updates.get(pv);
+        return time == null ? 0 : time;
+    }
+
+    void resetTimes() { updates.clear(); }
+
+    void replaceVisible(Collection<EcuDataPv> rows) {
+        setNotifyOnChange(false);
+        super.clear();
+        super.addAll(rows);
+        notifyDataSetChanged();
+    }
+
+    static String formatValue(EcuDataPv pv) {
+        Object value = pv.get(EcuDataPv.FID_VALUE);
+        if (value == null) return "—";
+        Object conversions = pv.get(EcuDataPv.FID_CNVID);
+        if (value instanceof Number n && conversions instanceof Conversion[] table
+                && table.length > EcuDataItem.cnvSystem && table[EcuDataItem.cnvSystem] != null) {
+            try {
+                return table[EcuDataItem.cnvSystem].physToPhysFmtString(n, (String) pv.get(EcuDataPv.FID_FORMAT));
+            } catch (RuntimeException ignored) {
+                // Custom conversion tables may omit a format.
+            }
+        }
+        return value.toString();
+    }
+
+    void refreshVisible(android.widget.ListView list) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            int position = list.getFirstVisiblePosition() + i;
+            if (position < 0 || position >= getCount()) continue;
+            if (list.getChildAt(i).getTag() instanceof ViewHolder holder && getItem(position) instanceof EcuDataPv pv)
+                updateReading(holder, pv);
+        }
+    }
+
+    private void updateReading(ViewHolder holder, EcuDataPv pv) {
+        Object value = pv.get(EcuDataPv.FID_VALUE);
+        String formatted = formatValue(pv);
+        String units = pv.getUnits();
+        long timestamp = lastUpdate(pv);
+        boolean stale = allowDataUpdates && timestamp > 0 && System.currentTimeMillis() - timestamp > 15000;
+        if (stale) units = getContext().getString(R.string.stale_reading) + " · " + units;
+        if (!android.text.TextUtils.equals(holder.tvValue.getText(), formatted)) holder.tvValue.setText(formatted);
+        if (!android.text.TextUtils.equals(holder.tvUnits.getText(), units)) holder.tvUnits.setText(units);
+        holder.tvUnits.setVisibility(android.text.TextUtils.isEmpty(units) ? View.GONE : View.VISIBLE);
+        int color = getContext().getColor(stale || value == null ? R.color.muted : R.color.ink);
+        if (holder.tvValue.getCurrentTextColor() != color) holder.tvValue.setTextColor(color);
+        if (pv.get(EcuDataPv.FID_MIN) instanceof Number min && pv.get(EcuDataPv.FID_MAX) instanceof Number max
+                && max.doubleValue() > min.doubleValue() && value instanceof Number number
+                && !android.text.TextUtils.isEmpty(pv.getUnits()) && !stale) {
+            holder.progressBar.setVisibility(View.VISIBLE);
+            int tint = pv.get(EcuDataPv.FID_COLOR) == null ? getContext().getColor(R.color.signal)
+                    : ColorAdapter.visibleColor(getContext(), pv);
+            if (holder.progressBar.getProgressTintList() == null || holder.progressBar.getProgressTintList().getDefaultColor() != tint)
+                holder.progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(tint));
+            holder.progressBar.setProgress((int)(100 * (number.doubleValue() - min.doubleValue()) /
+                    (max.doubleValue() - min.doubleValue())));
+        } else holder.progressBar.setVisibility(View.GONE);
+    }
+
     transient PvList pvs;
     final transient LayoutInflater mInflater;
     transient static final String FID_DATA_SERIES = "SERIES";
@@ -190,7 +257,7 @@ class ObdItemAdapter extends ArrayAdapter<Object>
 
         if (convertView == null)
         {
-            convertView = mInflater.inflate(R.layout.obd_item, parent, false);
+            convertView = mInflater.inflate(browser == null ? R.layout.obd_item : R.layout.sensor, parent, false);
             holder = new ViewHolder(convertView);
             convertView.setTag(holder);
         } else {
@@ -202,57 +269,8 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         // description text
         holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
         
-        // format value string
-        String fmtText;
-        Object colVal = currPv.get(EcuDataPv.FID_VALUE);
-        Object cnvObj = currPv.get(EcuDataPv.FID_CNVID);
-        Number min = (Number) currPv.get(EcuDataPv.FID_MIN);
-        Number max = (Number) currPv.get(EcuDataPv.FID_MAX);
-        int pid = currPv.getAsInt(EcuDataPv.FID_PID);
-        // Get display color ...
-        int pidColor = ColorAdapter.visibleColor(getContext(), currPv);
-
-        try
-        {
-            // format text output
-            if (cnvObj instanceof Conversion[]
-                && ((Conversion[]) cnvObj)[EcuDataItem.cnvSystem] != null
-            )
-            {
-                // format throuch assigned conversion
-                Conversion cnv;
-                cnv = ((Conversion[]) cnvObj)[EcuDataItem.cnvSystem];
-                // set formatted text
-                fmtText = cnv.physToPhysFmtString((Number) colVal,
-                                                  (String) currPv.get(EcuDataPv.FID_FORMAT));
-            } else
-            {
-                // plain format
-                fmtText = String.valueOf(colVal);
-            }
-
-            // set progress bar only on numeric values with min/max limits
-            if (min != null
-                    && max != null
-                    && colVal instanceof Number)
-            {
-                holder.progressBar.setVisibility(ProgressBar.VISIBLE);
-                holder.progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(pidColor));
-                holder.progressBar.setProgress((int) (100 * ((((Number) colVal).doubleValue() - min.doubleValue()) / (max.doubleValue() - min.doubleValue()))));
-            } else
-            {
-                holder.progressBar.setVisibility(ProgressBar.GONE);
-            }
-
-        } catch (Exception ex)
-        {
-            fmtText = String.valueOf(colVal);
-        }
-        // set value
-        holder.tvValue.setText(colVal == null ? "—" : fmtText);
-        holder.tvValue.setTextColor(getContext().getColor(colVal == null ? R.color.muted : R.color.ink));
-        holder.tvUnits.setText(currPv.getUnits());
-
+        if (browser != null) browser.bind(convertView, position, currPv);
+        updateReading(holder, currPv);
         return convertView;
     }
 
@@ -268,6 +286,7 @@ class ObdItemAdapter extends ArrayAdapter<Object>
             if (allowDataUpdates)
             {
                 IndexedProcessVar pv = (IndexedProcessVar) event.getSource();
+                updates.put(pv, System.currentTimeMillis());
                 XYSeries series = (XYSeries) pv.get(FID_DATA_SERIES);
                 if (series != null)
                 {

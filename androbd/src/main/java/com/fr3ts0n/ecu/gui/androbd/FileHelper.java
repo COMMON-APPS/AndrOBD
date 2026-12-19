@@ -51,8 +51,7 @@ class FileHelper
 	/** Date Formatter used to generate file name */
 	@SuppressLint("SimpleDateFormat")
 	private static final SimpleDateFormat dateFmt = new SimpleDateFormat("yyyy.MM.dd-HH.mm.ss");
-	private static ModernProgressDialog progress;
-	
+
 	private static final Logger log = Logger.getLogger(FileHelper.class.getName());
 	
 	/** ExecutorService for background operations */
@@ -104,84 +103,49 @@ class FileHelper
 	void saveDataThreaded()
 	{
 		// generate file name
-		final String mPath = getPath(context);
-		final String mFileName = mPath
-			+ File.separator
-			+ getFileName()
-			+ ".obd";
-
-		// create progress dialog
-		progress = ModernProgressDialog.show(context,
-			context.getString(R.string.saving_data),
-			mFileName,
-			true);
-
-		executor.execute(new Runnable() {
-			@Override
-			public void run() {
-				saveData(mPath, mFileName);
-				mainHandler.post(new Runnable() {
-					@Override
-					public void run() {
-						if (progress != null) {
-							progress.dismiss();
-						}
-					}
-				});
-			}
+		File directory = context.getExternalFilesDir(null);
+		if (directory == null) {
+			Toast.makeText(context, R.string.file_error, Toast.LENGTH_LONG).show();
+			return;
+		}
+		File output = new File(directory, getFileName() + ".obd");
+		ModernProgressDialog progress = ModernProgressDialog.show(context,
+				context.getString(R.string.saving_data), output.getName(), true);
+		executor.execute(() -> {
+			boolean saved = saveData(output);
+			mainHandler.post(() -> {
+				progress.dismiss();
+				String message = saved ? context.getString(R.string.recording_saved, output.getName())
+						: context.getString(R.string.file_error);
+				Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+			});
 		});
 	}
 
-	/**
-	 * Save all data
-	 */
-	@SuppressWarnings("ResultOfMethodCallIgnored")
-	private synchronized void saveData(String mPath, String mFileName)
+	private boolean saveData(File output)
 	{
-		File outFile;
-
-		// ensure the path is created
-		//noinspection ResultOfMethodCallIgnored
-		new File(mPath).mkdirs();
-		outFile = new File(mFileName);
-
-		// prevent data updates for saving period
+		boolean updating = ObdItemAdapter.allowDataUpdates;
 		ObdItemAdapter.allowDataUpdates = false;
-
-		try
-		{
-			try {
-				Looper.prepare();
-			} catch (Exception e) {
-				// ignore
+		File temp = new File(output.getParentFile(), output.getName() + ".tmp");
+		try {
+			if (output.exists()) return false;
+			try (ObjectOutputStream stream = new ObjectOutputStream(new FileOutputStream(temp))) {
+				stream.writeInt(elm.getService());
+				stream.writeObject(ObdProt.PidPvs);
+				stream.writeObject(ObdProt.VidPvs);
+				stream.writeObject(ObdProt.tCodes);
+				stream.writeObject(MainActivity.mPluginPvs);
 			}
-			outFile.createNewFile();
-			FileOutputStream fStr = new FileOutputStream(outFile);
-			ObjectOutputStream oStr = new ObjectOutputStream(fStr);
-			oStr.writeInt(elm.getService());
-			oStr.writeObject(ObdProt.PidPvs);
-			oStr.writeObject(ObdProt.VidPvs);
-			oStr.writeObject(ObdProt.tCodes);
-			oStr.writeObject(MainActivity.mPluginPvs);
-
-			oStr.close();
-			fStr.close();
-
-			@SuppressLint("DefaultLocale")
-			String msg = String.format("%s %d Bytes to %s",
-				context.getString(R.string.saved),
-				outFile.length(),
-				mPath);
-			log.info(msg);
-			Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
-		} catch (Exception e)
-		{
-			Toast.makeText(context, e.toString(), Toast.LENGTH_SHORT).show();
-			e.printStackTrace();
+			if (!temp.renameTo(output)) return false;
+			RecordingLibrary.describe(context, output, ObdProt.PidPvs);
+			return true;
+		} catch (Exception ex) {
+			log.log(Level.WARNING, output.getName(), ex);
+			return false;
+		} finally {
+			ObdItemAdapter.allowDataUpdates = updating;
+			if (temp.exists() && !temp.delete()) log.warning("Could not remove incomplete recording");
 		}
-
-		// we are done saving, allow data updates again
-		ObdItemAdapter.allowDataUpdates = true;
 	}
 
 	/**
@@ -192,22 +156,22 @@ class FileHelper
 	                                   final Handler reportTo)
 	{
 		// create progress dialog
-		progress = ModernProgressDialog.show(context,
+		ModernProgressDialog progress = ModernProgressDialog.show(context,
 		                               context.getString(R.string.loading_data),
-		                               uri.getPath(),
+		                               uri.getLastPathSegment(),
 		                               true);
 
 		executor.execute(new Runnable() {
 			@Override
 			public void run() {
-				loadData(uri);
+				boolean loaded = loadData(uri);
 				mainHandler.post(new Runnable() {
 					@Override
 					public void run() {
 						if (progress != null) {
 							progress.dismiss();
 						}
-						reportTo.sendMessage(reportTo.obtainMessage(MainActivity.MESSAGE_FILE_READ));
+						reportTo.sendEmptyMessage(loaded ? MainActivity.MESSAGE_FILE_READ : MainActivity.MESSAGE_FILE_FAILED);
 					}
 				});
 			}
@@ -219,45 +183,27 @@ class FileHelper
 	 *
 	 * @param uri URI of file to be loaded
 	 */
-	@SuppressLint("DefaultLocale")
-	@SuppressWarnings("UnusedReturnValue")
-	private synchronized int loadData(final Uri uri)
+	private synchronized boolean loadData(final Uri uri)
 	{
-		int numBytesLoaded = 0;
-		String msg;
-		InputStream inStr;
-
-		try
+		try (InputStream input = context.getContentResolver().openInputStream(uri);
+		     ObjectInputStream data = new ObjectInputStream(input))
 		{
-			try {
-				Looper.prepare();
-			} catch (Exception e) {
-				// ignore
-			}
-			inStr = context.getContentResolver().openInputStream(uri);
-			numBytesLoaded = inStr != null ? inStr.available() : 0;
-			msg = context.getString(R.string.loaded).concat(String.format(" %d Bytes", numBytesLoaded));
-			ObjectInputStream oIn = new ObjectInputStream(inStr);
-			/* ensure that measurement page is activated
-			   to avoid deletion of loaded data afterwards */
-			int currService = oIn.readInt();
-			/* if data was saved in mode 0, keep current mode */
-			if(currService != 0) elm.setService(currService, false);
-			/* read in the data */
-			ObdProt.PidPvs = (PvList) oIn.readObject();
-			ObdProt.VidPvs = (PvList) oIn.readObject();
-			ObdProt.tCodes = (PvList) oIn.readObject();
-			MainActivity.mPluginPvs = (PvList) oIn.readObject();
-
-			oIn.close();
-
-			log.log(Level.INFO, msg);
-			Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
-		} catch (Exception ex)
-		{
-			Toast.makeText(context, ex.toString(), Toast.LENGTH_SHORT).show();
-			log.log(Level.SEVERE, uri.toString(), ex);
+			int service = data.readInt();
+			PvList readings = (PvList) data.readObject();
+			PvList vehicle = (PvList) data.readObject();
+			PvList codes = (PvList) data.readObject();
+			PvList plugins = (PvList) data.readObject();
+			if (readings == null || vehicle == null || codes == null || plugins == null) return false;
+			// Publish only complete recordings. A partial read must leave the session intact.
+			elm.setService(service == 0 ? ObdProt.OBD_SVC_DATA : service, false);
+			ObdProt.PidPvs = readings;
+			ObdProt.VidPvs = vehicle;
+			ObdProt.tCodes = codes;
+			MainActivity.mPluginPvs = plugins;
+			return true;
+		} catch (Exception ex) {
+			log.log(Level.WARNING, uri.toString(), ex);
+			return false;
 		}
-		return numBytesLoaded;
 	}
 }

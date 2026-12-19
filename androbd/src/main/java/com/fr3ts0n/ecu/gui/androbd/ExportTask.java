@@ -115,10 +115,8 @@ class ExportTask extends AsyncTask<XYMultipleSeriesDataset, Integer, String>
 		
 		//noinspection ResultOfMethodCallIgnored
 		new File(path).mkdirs();
-		FileWriter writer;
-		try
+		try (FileWriter writer = new FileWriter(new File(fileName)))
 		{
-			writer = new FileWriter(new File(fileName));
 
 			// create header line
 			writer.append(quoteStringIfNeeded(activity.getString(R.string.time)));
@@ -146,17 +144,17 @@ class ExportTask extends AsyncTask<XYMultipleSeriesDataset, Integer, String>
 						writer.append(CSV_FIELD_DELIMITER);
 					} catch (Exception ex)
 					{
-						// do nothing, just catch the error
+						writer.append(CSV_FIELD_DELIMITER);
 					}
 				}
 				writer.append(CSV_LINE_DELIMITER);
 				publishProgress(10000 * i / maxCounts);
 			}
-			writer.close();
 		}
 		catch (IOException e)
 		{
-			e.printStackTrace();
+			log.log(Level.WARNING, "CSV export failed", e);
+            return null;
 		}
 		return fileName;
 	}
@@ -177,6 +175,10 @@ class ExportTask extends AsyncTask<XYMultipleSeriesDataset, Integer, String>
 	public void onPostExecute(String result)
 	{
 		activity.setProgressBarVisibility(false);
+        if (result == null) {
+            Toast.makeText(activity, R.string.file_error, Toast.LENGTH_LONG).show();
+            return;
+        }
 
 		// show saved message
 		String msg = String.format("CSV %s to %s",
@@ -193,7 +195,7 @@ class ExportTask extends AsyncTask<XYMultipleSeriesDataset, Integer, String>
 					new File(fileName));
 // allow sending the generated file ...
 			Intent sendIntent = new Intent(Intent.ACTION_SEND);
-			sendIntent.setType("*/*");
+			sendIntent.setType("text/csv");
 			sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
 			sendIntent.addFlags(FLAG_GRANT_READ_URI_PERMISSION);
 			activity.startActivity(

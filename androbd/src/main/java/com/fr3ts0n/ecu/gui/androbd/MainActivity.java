@@ -29,7 +29,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -131,6 +131,7 @@ public class MainActivity extends PluginManager
      */
     public static final int MESSAGE_STATE_CHANGE = 1;
     public static final int MESSAGE_FILE_READ = 2;
+    static final int MESSAGE_FILE_FAILED = 1001;
     public static final int MESSAGE_DEVICE_NAME = 4;
     public static final int MESSAGE_TOAST = 5;
     public static final int MESSAGE_UPDATE_VIEW = 7;
@@ -342,6 +343,12 @@ public class MainActivity extends PluginManager
                         }
                         break;
 
+                    case MESSAGE_FILE_FAILED:
+                        setMode(MODE.OFFLINE);
+                        navigate(R.id.nav_home);
+                        Toast.makeText(MainActivity.this, R.string.file_error, Toast.LENGTH_LONG).show();
+                        break;
+
                     case MESSAGE_FILE_WRITTEN:
                         break;
 
@@ -355,7 +362,7 @@ public class MainActivity extends PluginManager
                         mTidAdapter.setPvList(ObdProt.VidPvs);
                         mDfcAdapter.setPvList(ObdProt.tCodes);
                         // set OBD data mode to the one selected by input file
-                        setObdService(CommService.elm.getService(), getString(R.string.saved_data));
+                        setObdService(CommService.elm.getService(), null);
                         // Check if last data selection shall be restored
                         if (obdService == ObdProt.OBD_SVC_DATA)
                         {
@@ -390,6 +397,7 @@ public class MainActivity extends PluginManager
                                     {
                                         // append plugin measurements to data list
                                         currDataAdapter.addAll(mPluginPvs.values());
+                                        if (currDataAdapter == mPidAdapter) browser.changed();
                                         // Check if last data selection shall be restored
                                         checkToRestoreLastDataSelection();
                                         checkToRestoreLastViewMode();
@@ -407,7 +415,8 @@ public class MainActivity extends PluginManager
                         break;
 
                     case MESSAGE_UPDATE_VIEW:
-                        getListView().invalidateViews();
+                        if (getListAdapter() == mPidAdapter || getListAdapter() == mVidAdapter)
+                            ((ObdItemAdapter)getListAdapter()).refreshVisible(getListView());
                         if (awaitingGauges && mPidAdapter.getCount() > 0) {
                             cancelGaugeRequest();
                             chooseGauges();
@@ -538,6 +547,7 @@ public class MainActivity extends PluginManager
         setTheme(R.style.AppTheme);
         // instantiate superclass
         super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
 
         // Apply locale before anything else
         SettingsActivity.applyLocale(this);
@@ -579,6 +589,9 @@ public class MainActivity extends PluginManager
         // get list view
         mListView = getWindow().getLayoutInflater().inflate(R.layout.obd_list, null);
 
+        browser = new SensorBrowser(mListView, mPidAdapter, prefs);
+        mPidAdapter.browser = browser;
+
         // Log program startup
         log.info(String.format("%s %s starting",
                 getString(R.string.app_name),
@@ -611,8 +624,7 @@ public class MainActivity extends PluginManager
         setContentView(R.layout.startup_layout);
         ModernUiUtils.fitContent(this);
         
-        // Ensure menus are properly created and visible
-        invalidateOptionsMenu();
+        initializeCommands();
 
         // handle VIEW file intent
         if("android.intent.action.VIEW".equals(getIntent().getAction())) {
@@ -626,13 +638,6 @@ public class MainActivity extends PluginManager
         if ("android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction()))
         {
             CommService.medium = CommService.MEDIUM.USB;
-        }
-
-        // Request POST_NOTIFICATIONS permission on API 33+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
-            }
         }
 
         initSelectedMode();
@@ -866,29 +871,48 @@ public class MainActivity extends PluginManager
         super.setContentView(root);
         getListView().setOnTouchListener(toolbarAutoHider);
 
-        BottomNavigationView nav = findViewById(R.id.navigation);
+        NavigationBarView nav = findViewById(R.id.navigation);
+        if (nav instanceof com.google.android.material.navigationrail.NavigationRailView rail)
+            rail.setItemMinimumHeight(Math.round(48 * getResources().getDisplayMetrics().density));
         // The content container already consumes the navigation bar inset.
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(nav, (v, insets) -> insets);
+        inDiagnostics = view.findViewById(R.id.tool_rows) != null && inDiagnostics;
+        inMore = view.findViewById(R.id.tool_rows) != null && !inDiagnostics;
         boolean home = view.findViewById(R.id.vehicle_status) != null;
-        nav.setSelectedItemId(home ? R.id.nav_home : view != mListView ? R.id.nav_more
+        nav.setSelectedItemId(home ? R.id.nav_home : inDiagnostics ? R.id.nav_diagnose : view != mListView ? R.id.nav_more
                 : obdService == ObdProt.OBD_SVC_DATA ? R.id.nav_live : R.id.nav_diagnose);
         nav.setOnItemSelectedListener(item -> {
             navigate(item.getItemId());
             return false; // Sheets and secondary activities retain the current destination.
         });
+        if (getSupportActionBar() != null) getSupportActionBar().setSubtitle(home ? null : connectionStatus);
         if (home) {
             updateHome();
-            findViewById(R.id.adapter_settings).setOnClickListener(v -> showAdapterOptions());
+            findViewById(R.id.adapter_settings).setOnClickListener(v -> connectionPanel());
             findViewById(R.id.demo).setOnClickListener(v -> setMode(MODE.DEMO));
-            findViewById(R.id.live_tile).setOnClickListener(v -> navigate(R.id.nav_live));
-            findViewById(R.id.tests_tile).setOnClickListener(v -> navigate(R.id.nav_diagnose));
+            findViewById(R.id.fault_summary).setOnClickListener(v -> navigate(R.id.nav_diagnose));
             findViewById(R.id.load_tile).setOnClickListener(v -> runCommand(R.id.load));
-            findViewById(R.id.settings_tile).setOnClickListener(v -> runCommand(R.id.settings));
+
         }
     }
 
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        ViewGroup screen = findViewById(R.id.screen);
+        boolean rail = findViewById(R.id.navigation) instanceof com.google.android.material.navigationrail.NavigationRailView;
+        if (screen != null && screen.getChildCount() > 0 && rail != (config.screenWidthDp >= 600))
+            setContentView(screen.getChildAt(0));
+    }
+
     private CharSequence connectionStatus;
+    private final SessionDisplay session = new SessionDisplay();
+    private SensorBrowser browser;
     private boolean engineWarning;
+    private boolean inDiagnostics;
+    private boolean inMore;
+    private int liveScroll;
+    private Set<Integer> knownEcus = new java.util.TreeSet<>();
     private boolean awaitingGauges;
     private boolean adapterChanged;
 
@@ -901,17 +925,42 @@ public class MainActivity extends PluginManager
     private void updateHome() {
         TextView status = findViewById(R.id.vehicle_status);
         if (status == null) return;
-        boolean active = mode == MODE.ONLINE || mode == MODE.DEMO;
+        boolean active = mode != MODE.OFFLINE;
         status.setText(mode == MODE.DEMO ? getString(R.string.demo_label)
                 : mode == MODE.FILE ? getString(R.string.saved_data)
                 : active && connectionStatus != null ? connectionStatus : getString(R.string.offline_label));
+        TextView detail = findViewById(R.id.vehicle_detail);
+        detail.setText(mode == MODE.DEMO ? getString(R.string.session_demo)
+                : mode == MODE.ONLINE ? CommService.medium.toString()
+                : mode == MODE.FILE ? getString(R.string.library_title) : getString(R.string.connection_help));
         MaterialButton connect = findViewById(R.id.connect_vehicle);
-        connect.setText(active ? R.string.disconnect : CommService.medium == CommService.MEDIUM.DEMO
-                ? R.string.demo_action : R.string.action_connect);
-        connect.setIconResource(active ? R.drawable.nav_close_link : R.drawable.nav_link);
-        connect.setOnClickListener(v -> runCommand(active ? R.id.disconnect : R.id.secure_connect_scan));
-        findViewById(R.id.demo).setVisibility(active || CommService.medium == CommService.MEDIUM.DEMO
-                ? View.GONE : View.VISIBLE);
+        connect.setText(active ? R.string.live_title : R.string.action_connect);
+        connect.setIconResource(active ? R.drawable.nav_live : R.drawable.nav_link);
+        connect.setOnClickListener(v -> {
+            if (active) navigate(R.id.nav_live);
+            else if (CommService.medium == CommService.MEDIUM.DEMO) showAdapterOptions();
+            else runCommand(R.id.secure_connect_scan);
+        });
+        findViewById(R.id.demo).setVisibility(active ? View.GONE : View.VISIBLE);
+        findViewById(R.id.session_summary).setVisibility(active ? View.VISIBLE : View.GONE);
+        if (active) session.render(this);
+        if (getSupportActionBar() != null) getSupportActionBar().setSubtitle(null);
+    }
+
+    private void connectionPanel() {
+        ArrayList<Integer> actions = new ArrayList<>();
+        actions.add(R.string.select_medium);
+        if (knownEcus.size() > 1) actions.add(R.string.choose_ecu);
+        if (mode != MODE.OFFLINE) actions.add(R.string.disconnect);
+        String[] labels = new String[actions.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = getString(actions.get(i));
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.session_settings)
+                .setItems(labels, (d,i) -> {
+                    int action = actions.get(i);
+                    if (action == R.string.select_medium) showAdapterOptions();
+                    else if (action == R.string.choose_ecu) promptEcu(knownEcus, true);
+                    else runCommand(R.id.disconnect);
+                }).show();
     }
 
     private void showAdapterOptions() {
@@ -933,8 +982,8 @@ public class MainActivity extends PluginManager
             if (dataViewMode == DATA_VIEW_MODE.FILTERED) setDataViewMode(DATA_VIEW_MODE.LIST);
             setObdService(ObdProt.OBD_SVC_NONE, getString(R.string.app_name));
         } else if (destination == R.id.nav_more) {
-            showCommands(R.string.nav_more, R.id.settings, R.id.day_night_mode, R.id.plugin_manager,
-                    R.id.save, R.id.load, R.id.reset_preselections);
+            showCommands(R.string.nav_more, R.id.settings, R.id.day_night_mode, R.id.save, R.id.load,
+                    R.id.plugin_manager, R.id.reset_preselections);
         } else if (!menu.findItem(R.id.obd_services).isEnabled()) {
             boolean demoAdapter = CommService.medium == CommService.MEDIUM.DEMO;
             new MaterialAlertDialogBuilder(this).setTitle(R.string.offline_label)
@@ -954,6 +1003,7 @@ public class MainActivity extends PluginManager
             if (getListAdapter() != mPidAdapter || obdService != ObdProt.OBD_SVC_DATA)
                 runCommand(R.id.service_data);
             if (destination == R.id.nav_dial) {
+                browser.showAll();
                 if (mPidAdapter.isEmpty() && mode != MODE.FILE) {
                     awaitingGauges = true;
                     findViewById(R.id.gauge_loading).setVisibility(View.VISIBLE);
@@ -970,132 +1020,82 @@ public class MainActivity extends PluginManager
     };
 
     private void showCommands(int title, int... commands) {
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout rows = new LinearLayout(this);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        int space = Math.round(16 * getResources().getDisplayMetrics().density);
-        rows.setPadding(space, space, space, space);
-        scroll.addView(rows);
-        TextView heading = new TextView(this);
-        heading.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
-        heading.setText(title);
-        heading.setPadding(space, space / 2, space, space);
-        rows.addView(heading);
+        if (getListAdapter() == mPidAdapter) {
+            liveScroll = getListView().getFirstVisiblePosition();
+            session.capture(mPidAdapter, prefs);
+        }
+        inDiagnostics = title == R.string.diagnostics_title;
+        setContentView(R.layout.tools_page);
+        LinearLayout rows = findViewById(R.id.tool_rows);
+        rows.findViewById(R.id.tools_summary).setVisibility(inDiagnostics ? View.VISIBLE : View.GONE);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(title);
+            getSupportActionBar().setSubtitle(connectionStatus);
+        }
+        if (inDiagnostics) {
+            session.render(this);
+            findViewById(R.id.fault_summary).setOnClickListener(v -> runCommand(R.id.service_codes));
+        }
+        int gap = Math.round(16 * getResources().getDisplayMetrics().density);
         for (int id : commands) {
+            int section = id == R.id.settings ? R.string.more_options
+                    : id == R.id.save ? R.string.library_title
+                    : id == R.id.plugin_manager || id == R.id.service_testcontrol ? R.string.tools : 0;
+            if (section != 0) {
+                TextView heading = new TextView(this);
+                heading.setTextAppearance(R.style.SectionLabel);
+                heading.setText(section);
+                heading.setPadding(gap / 2, rows.getChildCount() > 1 ? gap : 0, 0, gap / 3);
+                rows.addView(heading);
+            }
             MenuItem command = menu.findItem(id);
             MaterialButton row = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            row.setText(command.getTitle());
-            row.setEnabled(command.isEnabled());
+            row.setText(id == R.id.load ? getString(R.string.library_title) : command.getTitle());
+            row.setEnabled(command.isEnabled() && (id != R.id.save || !mPidAdapter.isEmpty() || !mDfcAdapter.isEmpty() || !mVidAdapter.isEmpty()));
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            row.setMinHeight(space * 4);
-            row.setCornerRadius(space);
-            row.setStrokeColorResource(R.color.stroke);
+            row.setMinHeight(gap * 4);
+            row.setCornerRadius(gap);
+            row.setStrokeWidth(0);
             row.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.panel)));
-            row.setIcon(command.getIcon());
-            row.setIconPadding(space);
-            if (id == R.id.service_clearcodes) row.setTextColor(getColor(R.color.danger));
-            row.setOnClickListener(v -> {
-                sheet.dismiss();
-                runCommand(id);
-            });
+            if (row.isEnabled()) row.setTextColor(getColor(id == R.id.service_clearcodes ? R.color.danger : R.color.ink));
+            row.setIcon(command.getIcon() == null ? null : command.getIcon().mutate());
+            row.setIconPadding(gap);
+            row.setOnClickListener(v -> runCommand(id));
             rows.addView(row);
         }
-        sheet.setContentView(scroll);
-        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
-        sheet.show();
     }
 
-    private void findSensor() {
-        android.widget.SearchView search = new android.widget.SearchView(this);
-        search.setIconifiedByDefault(false);
-        search.setQueryHint(getString(R.string.sensor_search));
-        ListView results = new ListView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.addView(search);
-        content.addView(results);
-        ArrayList<EcuDataPv> sensors = new ArrayList<>();
-        for (int i = 0; i < mPidAdapter.getCount(); i++)
-            sensors.add((EcuDataPv) mPidAdapter.getItem(i));
-        ArrayList<EcuDataPv> matches = new ArrayList<>();
-        android.widget.ArrayAdapter<String> names = new android.widget.ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1);
-        results.setAdapter(names);
-        android.widget.SearchView.OnQueryTextListener listener = new android.widget.SearchView.OnQueryTextListener() {
-            public boolean onQueryTextSubmit(String query) { return true; }
-            public boolean onQueryTextChange(String query) {
-                matches.clear();
-                names.clear();
-                for (EcuDataPv pv : sensors) {
-                    String label = String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT));
-                    if (label.toLowerCase(java.util.Locale.ROOT).contains(query.toLowerCase(java.util.Locale.ROOT))) {
-                        names.add(label);
-                        matches.add(pv);
+    private void showFault(int position) {
+        com.fr3ts0n.pvs.IndexedProcessVar fault = (com.fr3ts0n.pvs.IndexedProcessVar) mDfcAdapter.getItem(position);
+        String code = String.valueOf(fault.get(EcuCodeItem.FID_CODE));
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(code).setMessage(String.valueOf(fault.get(EcuCodeItem.FID_DESCRIPT)))
+                .setPositiveButton(R.string.copy_code, (d,i) -> getSystemService(android.content.ClipboardManager.class)
+                        .setPrimaryClip(android.content.ClipData.newPlainText(code, code)))
+                .setNeutralButton(R.string.lookup_code, (d,i) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "OBD " + code));
+                    } catch (android.content.ActivityNotFoundException missing) {
+                        Toast.makeText(this, R.string.search_unavailable, Toast.LENGTH_LONG).show();
                     }
-                }
-                return true;
-            }
-        };
-        search.setOnQueryTextListener(listener);
-        listener.onQueryTextChange("");
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this).setView(content)
-                .setNegativeButton(android.R.string.cancel, null).show();
-        results.setOnItemClickListener((parent, view, index, id) -> {
-            int position = mPidAdapter.getPosition(matches.get(index));
-            dialog.dismiss();
-            if (position >= 0 && getListAdapter() == mPidAdapter) getListView().setSelection(position);
-        });
+                });
+        if (menu.findItem(R.id.service_freezeframes).isEnabled())
+            dialog.setNegativeButton(R.string.service_freezeframes, (d,i) -> {
+                runCommand(R.id.service_freezeframes);
+                ((Spinner)findViewById(R.id.ff_selector)).setSelection(position);
+            });
+        dialog.show();
     }
 
     private void chooseGauges() {
-        ArrayList<EcuDataPv> sensors = new ArrayList<>();
-        ArrayList<String> labels = new ArrayList<>();
-        for (int i = 0; i < mPidAdapter.getCount(); i++) {
-            EcuDataPv pv = (EcuDataPv) mPidAdapter.getItem(i);
-            if (pv.get(EcuDataPv.FID_VALUE) instanceof Number) {
-                sensors.add(pv);
-                labels.add(String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT)));
-            }
-        }
-        if (sensors.isEmpty()) {
+        int[] positions = DashboardSelection.restore(mPidAdapter, prefs);
+        if (positions.length == 0) {
             Toast.makeText(this, R.string.empty_readings, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        boolean[] selected = new boolean[sensors.size()];
-        // Prefer engine speed, road speed, coolant temperature and throttle opening.
-        int defaults = 0;
-        for (int i = 0; i < sensors.size() && defaults < 4; i++) {
-            int pid = sensors.get(i).getAsInt(EcuDataPv.FID_PID);
-            if (pid == 12 || pid == 13 || pid == 5 || pid == 17) {
-                selected[i] = true;
-                defaults++;
-            }
-        }
-        if (defaults == 0) java.util.Arrays.fill(selected, 0, Math.min(4, selected.length), true);
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.select_numeric)
-                .setMultiChoiceItems(labels.toArray(new String[0]), selected,
-                        (dialog, index, checked) -> selected[index] = checked)
-                .setPositiveButton(R.string.dashboard, (d, i) -> openGauges(sensors, selected))
-                .setNegativeButton(android.R.string.cancel, null).show();
-    }
-
-    private void openGauges(ArrayList<EcuDataPv> sensors, boolean[] selected) {
-        if (getListAdapter() != mPidAdapter) return;
-        int[] positions = new int[selected.length];
-        int count = 0;
-        for (int i = 0; i < selected.length; i++) {
-            if (!selected[i]) continue;
-            int pos = mPidAdapter.getPosition(sensors.get(i));
-            if (pos >= 0) positions[count++] = pos;
-        }
-        if (count == 0) {
-            Toast.makeText(this, R.string.select_numeric, Toast.LENGTH_SHORT).show();
             return;
         }
         DashBoardActivity.setAdapter(mPidAdapter);
         startActivity(new Intent(this, DashBoardActivity.class)
-                .putExtra(DashBoardActivity.POSITIONS, java.util.Arrays.copyOf(positions, count))
+                .putExtra(DashBoardActivity.POSITIONS, positions)
                 .putExtra(DashBoardActivity.RES_ID, R.layout.dashboard));
     }
 
@@ -1105,6 +1105,10 @@ public class MainActivity extends PluginManager
     @SuppressLint("GestureBackNavigation")
     public void onBackPressed()
     {
+        if (inMore || inDiagnostics) {
+            navigate(R.id.nav_home);
+            return;
+        }
         if (getListAdapter() == pluginHandler)
         {
             setObdService(obdService, null);
@@ -1141,33 +1145,13 @@ public class MainActivity extends PluginManager
         }
     }
 
-    /**
-     * Handler for options menu creation event
-     * 
-     * Creates the main application menu with organized access to key features:
-     * - Connection management (connect/disconnect to OBD adapter)
-     * - Data operations (save/load measurement data) 
-     * - Settings and configuration
-     * - OBD diagnostic services (submenu)
-     * 
-     * Menu structure is compatible with Android 4.1+ and uses standard
-     * Android menu components for maximum maintainability.
-     */
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu)
-    {
-        // Inflate the main menu with connection, data, and settings options
+    // The destinations share command labels, icons and enabled states from the menu resources.
+    private void initializeCommands() {
+        menu = new androidx.appcompat.widget.PopupMenu(this, findViewById(R.id.navigation)).getMenu();
         getMenuInflater().inflate(R.menu.main, menu);
-        // Inflate the OBD services submenu for diagnostic functions
         getMenuInflater().inflate(R.menu.obd_services, menu.findItem(R.id.obd_services).getSubMenu());
-        this.menu = menu;
-        // update menu item status for current conversion system
         setConversionSystem(EcuDataItem.cnvSystem);
-        
-        // Ensure menus are properly visible based on current mode
-        updateMenuVisibility();
-        
-        return true;
+        updateCommands();
     }
 
     /**
@@ -1261,7 +1245,7 @@ public class MainActivity extends PluginManager
             }
 
             if(id == R.id.service_data) {
-                setObdService(ObdProt.OBD_SVC_DATA, item.getTitle());
+                setObdService(ObdProt.OBD_SVC_DATA, getString(R.string.live_title));
                 return true;
             }
 
@@ -1479,9 +1463,10 @@ public class MainActivity extends PluginManager
         }
 
         // theme (day/night) mode
-        if (key == null || THEME_MODE.equals(key))
+        if (key == null || THEME_MODE.equals(key) || "contrast".equals(key))
         {
-            applyThemeMode(true);
+            applyThemeMode(false);
+            if (key != null && !isFinishing()) recreate();
         }
 
         // set default comm medium
@@ -1871,12 +1856,22 @@ public class MainActivity extends PluginManager
      */
     private void selectEcu(final Set<Integer> ecuAdresses)
     {
+        knownEcus = new java.util.TreeSet<>(ecuAdresses);
+        if (mode == MODE.DEMO && !knownEcus.isEmpty()) {
+            int selected = prefs.getInt("demo_ecu", 0x7E8);
+            CommService.elm.setEcuAddress(knownEcus.contains(selected) ? selected : knownEcus.iterator().next());
+            return;
+        }
+        promptEcu(knownEcus, false);
+    }
+
+    private void promptEcu(Set<Integer> ecuAdresses, boolean manual) {
         // if more than one ECUs available ...
         if (ecuAdresses.size() > 1)
         {
             int preferredAddress = prefs.getInt(PRESELECT.LAST_ECU_ADDRESS.toString(), 0);
             // check if last preferred address matches any of the reported addresses
-            if (istRestoreWanted(PRESELECT.LAST_ECU_ADDRESS)
+            if (!manual && istRestoreWanted(PRESELECT.LAST_ECU_ADDRESS)
                     && ecuAdresses.contains(preferredAddress))
             {
                 // set address
@@ -1907,7 +1902,7 @@ public class MainActivity extends PluginManager
                                 // set address
                                 CommService.elm.setEcuAddress(address);
                                 // set this as preference (preference change will trigger ELM command)
-                                prefs.edit().putInt(PRESELECT.LAST_ECU_ADDRESS.toString(), address)
+                                prefs.edit().putInt(mode == MODE.DEMO ? "demo_ecu" : PRESELECT.LAST_ECU_ADDRESS.toString(), address)
                                         .apply();
                             }
                         })
@@ -1961,6 +1956,7 @@ public class MainActivity extends PluginManager
     {
         switch (themeMode)
         {
+            case "oled":
             case "dark":
                 return AppCompatDelegate.MODE_NIGHT_YES;
             case "light":
@@ -1991,7 +1987,10 @@ public class MainActivity extends PluginManager
 
     private void setNumCodes(int newNumCodes)
     {
-        engineWarning = (newNumCodes & 0x80) != 0;
+        if (mode == MODE.OFFLINE || mode == MODE.FILE) return;
+        session.report(newNumCodes);
+        session.render(this);
+        engineWarning = session.lampOn();
         View list = findViewById(R.id.obd_list);
         if (list != null)
         {
@@ -2034,61 +2033,12 @@ public class MainActivity extends PluginManager
         }
     }
 
-    /**
-     * Set visibility state for a specified menu item
-     * Used to show/hide menu items based on application context.
-     * 
-     * Examples:
-     * - Show "Connect" when disconnected, hide when connected
-     * - Show "Disconnect" when connected, hide when disconnected  
-     * - Show diagnostic options only when adapter is connected
-     *
-     * @param id      ID of menu item to modify
-     * @param visible flag if item should be visible/hidden
-     */
-    private void setMenuItemVisible(int id, boolean visible)
-    {
-        if (menu != null)
-        {
-            MenuItem item = menu.findItem(id);
-            if (item != null)
-            {
-                item.setVisible(visible);
-            }
-        }
-    }
-
-    /**
-     * Update menu visibility based on current mode
-     */
-    private void updateMenuVisibility()
-    {
-        if (menu == null) return;
-        
-        switch (mode)
-        {
-            case OFFLINE:
-                // In offline mode, show connect button, hide disconnect
-                setMenuItemVisible(R.id.secure_connect_scan, true);
-                setMenuItemVisible(R.id.disconnect, false);
-                setMenuItemEnable(R.id.obd_services, false);
-                // Ensure other important menu items are visible
-                setMenuItemVisible(R.id.settings, true);
-                setMenuItemVisible(R.id.day_night_mode, true);
-                break;
-
-            case DEMO:
-            case ONLINE:
-                // In online mode, hide connect button, show disconnect
-                setMenuItemVisible(R.id.secure_connect_scan, false);
-                setMenuItemVisible(R.id.disconnect, true);
-                setMenuItemEnable(R.id.obd_services, true);
-                break;
-                
-            default:
-                // Default visibility for other modes
-                break;
-        }
+    private void updateCommands() {
+        boolean connected = mode == MODE.ONLINE || mode == MODE.DEMO;
+        setMenuItemEnable(R.id.obd_services, connected || mode == MODE.FILE);
+        setMenuItemEnable(R.id.save, connected);
+        setMenuItemEnable(R.id.service_clearcodes, connected);
+        setMenuItemEnable(R.id.service_testcontrol, connected);
     }
 
     /**
@@ -2196,6 +2146,11 @@ public class MainActivity extends PluginManager
         if (mode == MODE.ONLINE && CommService.medium == CommService.MEDIUM.DEMO) mode = MODE.DEMO;
         if (mode != this.mode || mode == MODE.FILE)
         {
+            session.reset();
+            knownEcus.clear();
+            engineWarning = false;
+            mPidAdapter.resetTimes();
+            liveScroll = 0;
             if (mode != MODE.DEMO)
             {
                 stopDemoService();
@@ -2207,7 +2162,7 @@ public class MainActivity extends PluginManager
             switch (mode)
             {
                 case OFFLINE:
-                    // Mode handled by updateMenuVisibility()
+                    // Mode handled by updateCommands()
                     break;
 
                 case ONLINE:
@@ -2300,8 +2255,7 @@ public class MainActivity extends PluginManager
                 case ONLINE -> R.string.title_connecting;
             });
 
-            // Update menu visibility after mode change
-            updateMenuVisibility();
+            updateCommands();
         }
     }
 
@@ -2471,7 +2425,6 @@ public class MainActivity extends PluginManager
         if (getMode() == MODE.DEMO)
         {
             ElmProt.runDemo = false;
-            Toast.makeText(this, getString(R.string.demo_stopped), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2484,10 +2437,6 @@ public class MainActivity extends PluginManager
         {
             mode = MODE.DEMO;
             setStatus(getString(R.string.demo));
-            Toast.makeText(this, getString(R.string.demo_started), Toast.LENGTH_SHORT).show();
-
-            setMenuItemVisible(R.id.secure_connect_scan, false);
-            setMenuItemVisible(R.id.disconnect, true);
 
             setMenuItemEnable(R.id.obd_services, true);
             /* The Thread object for processing the demo mode loop */
@@ -2518,59 +2467,19 @@ public class MainActivity extends PluginManager
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null)
         {
-            actionBar.setSubtitle(subTitle);
+            actionBar.setSubtitle(findViewById(R.id.vehicle_status) == null ? subTitle : null);
             // show action bar to make state change visible
             unHideActionBar();
         }
     }
 
-    /**
-     * Select file to be loaded.
-     * Shows a custom dialog listing .obd files from the app's external files directory,
-     * which the SAF file picker cannot browse on Android 11+ due to scoped storage restrictions.
-     */
-    private void selectFileToLoad()
-    {
-        File filesDir = getExternalFilesDir(null);
-        File[] obdFiles = (filesDir != null)
-            ? filesDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".obd"))
-            : null;
+    private void selectFileToLoad() {
+        new RecordingLibrary(this, executor).show();
+    }
 
-        if (obdFiles == null || obdFiles.length == 0)
-        {
-            new MaterialAlertDialogBuilder(this).setIcon(R.drawable.ic_history)
-                    .setTitle(R.string.load).setMessage(R.string.no_obd_files_found)
-                    .setPositiveButton(android.R.string.ok, null).show();
-            return;
-        }
-
-        Arrays.sort(obdFiles, new Comparator<File>()
-        {
-            @Override
-            public int compare(File a, File b)
-            {
-                return a.getName().compareTo(b.getName());
-            }
-        });
-        final String[] fileNames = new String[obdFiles.length];
-        for (int i = 0; i < obdFiles.length; i++)
-        {
-            fileNames[i] = obdFiles[i].getName();
-        }
-        final File[] finalFiles = obdFiles;
-
-        new MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.load)
-            .setItems(fileNames, (dialog, which) ->
-            {
-                Uri uri = FileProvider.getUriForFile(this,
-                    getPackageName() + ".provider",
-                    finalFiles[which]);
-                setMode(MODE.FILE);
-                loadDataFromUri(uri);
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .show();
+    void openRecording(Uri uri) {
+        setMode(MODE.FILE);
+        loadDataFromUri(uri);
     }
 
     /**
@@ -2642,11 +2551,22 @@ public class MainActivity extends PluginManager
         ignoreNrcs = false;
 
         // set list view
+        if (getListAdapter() == mPidAdapter && newObdService != ObdProt.OBD_SVC_DATA) {
+            liveScroll = getListView().getFirstVisiblePosition();
+            if (mode == MODE.ONLINE || mode == MODE.DEMO) session.capture(mPidAdapter, prefs);
+        }
+        browser.activate(newObdService == ObdProt.OBD_SVC_DATA);
         setContentView(mListView);
         findViewById(R.id.mil_warning).setVisibility(engineWarning ? View.VISIBLE : View.GONE);
         findViewById(R.id.sensor_tools).setVisibility(newObdService == ObdProt.OBD_SVC_DATA ? View.VISIBLE : View.GONE);
         getListView().setEmptyView(findViewById(R.id.empty_readings));
-        findViewById(R.id.find_sensor).setOnClickListener(v -> findSensor());
+        TextView empty = findViewById(R.id.empty_readings);
+        empty.setText(newObdService == ObdProt.OBD_SVC_READ_CODES && session.count() == 0
+                ? R.string.no_codes : R.string.empty_readings);
+        getListView().setOnItemClickListener((parent, row, position, id) -> {
+            if (getListAdapter() == mDfcAdapter) showFault(position);
+            else if (getListAdapter() == mPidAdapter) getListView().setItemChecked(position, true);
+        });
         getListView().setOnItemLongClickListener(this);
         getListView().setMultiChoiceModeListener(this);
         getListView().setChoiceMode(ListView.CHOICE_MODE_SINGLE);
@@ -2703,7 +2623,6 @@ public class MainActivity extends PluginManager
                 // NOT all DFC modes are supported by all vehicles, disable NRC handling for this request
                 ignoreNrcs = true;
                 currDataAdapter = mDfcAdapter;
-                Toast.makeText(this, getString(R.string.long_press_dfc_hint), Toast.LENGTH_LONG).show();
                 break;
 
             case ObdProt.OBD_SVC_CTRL_MODE:
@@ -2721,7 +2640,9 @@ public class MainActivity extends PluginManager
         // un-filter display
         setFiltered(false);
 
+        if (newObdService == ObdProt.OBD_SVC_DATA) browser.changed();
         setListAdapter(currDataAdapter);
+        if (newObdService == ObdProt.OBD_SVC_DATA && liveScroll > 0) getListView().setSelection(liveScroll);
 
         // remember this as last selected service
         if (newObdService > ObdProt.OBD_SVC_NONE)
@@ -2845,7 +2766,7 @@ public class MainActivity extends PluginManager
         stopDemoService();
 
         mode = MODE.ONLINE;
-        // Menu visibility will be handled by updateMenuVisibility() call in setMode
+        // Menu visibility will be handled by updateCommands() call in setMode
         
         setMenuItemEnable(R.id.obd_services, true);
         // display connection status
@@ -2859,8 +2780,10 @@ public class MainActivity extends PluginManager
      */
     private void onDisconnect()
     {
-        // handle further initialisations
+        if (mode != MODE.ONLINE) return;
         setMode(MODE.OFFLINE);
+        navigate(R.id.nav_home);
+        Toast.makeText(this, R.string.no_connection, Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -3006,7 +2929,9 @@ public class MainActivity extends PluginManager
                 case FILTERED:
                     if (getListView().getCheckedItemCount() > 0)
                     {
-                        setFiltered(true);
+                        browser.selectedOnly();
+                    findViewById(R.id.sensor_tools).setVisibility(View.GONE);
+                    setFiltered(true);
                         getListView().setChoiceMode(ListView.CHOICE_MODE_SINGLE);
                         this.dataViewMode = dataViewMode;
                     }
@@ -3031,12 +2956,15 @@ public class MainActivity extends PluginManager
                 case CHART:
                     if (getListView().getCheckedItemCount() > 0)
                     {
-                        ChartActivity.setAdapter(getListAdapter());
-                        Intent intent = new Intent(this, ChartActivity.class);
-                        intent.putExtra(ChartActivity.POSITIONS, getSelectedPositions());
-                        intent.putExtra(ChartActivity.LIVE_UPDATE, Set.of(MODE.ONLINE, MODE.DEMO).contains(getMode()));
-                        startActivityForResult(intent, REQUEST_GRAPH_DISPLAY_DONE);
-                        this.dataViewMode = dataViewMode;
+                        android.widget.ListAdapter source = getListAdapter();
+                        ChartActivity.chooseSeries(this, source, getSelectedPositions(), selection -> {
+                            ChartActivity.setAdapter(source);
+                            Intent intent = new Intent(this, ChartActivity.class);
+                            intent.putExtra(ChartActivity.POSITIONS, selection);
+                            intent.putExtra(ChartActivity.LIVE_UPDATE, Set.of(MODE.ONLINE, MODE.DEMO).contains(getMode()));
+                            startActivityForResult(intent, REQUEST_GRAPH_DISPLAY_DONE);
+                            this.dataViewMode = dataViewMode;
+                        });
                     }
                     break;
             }

@@ -71,6 +71,7 @@ public class BtDeviceListActivity extends AppCompatActivity
 	protected void onCreate(Bundle savedInstanceState)
 	{
 		super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			ArrayList<String> missingPermissions = new ArrayList<>();

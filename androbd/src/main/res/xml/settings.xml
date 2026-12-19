@@ -3,6 +3,58 @@
                   android:icon="@drawable/ic_build"
                   android:title="@string/settings">
 
+    <PreferenceScreen android:key="appearance" android:title="@string/appearance" android:icon="@drawable/ic_daynight">
+        <ListPreference
+            android:defaultValue="system"
+            android:dialogTitle="@string/theme_mode"
+            android:entries="@array/theme_mode_entries"
+            android:entryValues="@array/theme_mode_values"
+            android:key="theme_mode"
+            android:summary="@string/theme_mode_description"
+            android:title="@string/theme_mode"
+            />
+
+        <SwitchPreferenceCompat android:key="contrast" android:title="@string/contrast"/>
+        <SwitchPreferenceCompat android:key="compact" android:title="@string/compact"/>
+        <SwitchPreferenceCompat android:key="motion" android:title="@string/motion" android:defaultValue="true"/>
+    </PreferenceScreen>
+    <PreferenceScreen android:key="vehicle_data" android:title="@string/data_settings" android:icon="@drawable/nav_vehicle">
+        <ListPreference
+            android:defaultValue="0"
+            android:dialogTitle="@string/measure_system"
+            android:entries="@array/measure_options"
+            android:entryValues="@array/measure_option_values"
+            android:key="measure_system"
+            android:summary="@string/measure_system_description"
+            android:title="@string/measure_system"
+            />
+
+            <ListPreference
+                android:defaultValue="0"
+                android:dialogTitle="@string/select_protocol"
+                android:entries="@array/empty"
+                android:entryValues="@array/empty"
+                android:key="protocol"
+                android:title="@string/select_protocol"
+                />
+
+            <com.fr3ts0n.ecu.gui.androbd.SearchableMultiSelectListPreference
+                android:defaultValue="@array/empty"
+                android:dialogTitle="@string/items_for_display"
+                android:entries="@array/empty"
+                android:entryValues="@array/empty"
+                android:key="data_items"
+                android:summary="@string/items_for_display_descr"
+                android:title="@string/items_for_display"
+                />
+
+    </PreferenceScreen>
+    <PreferenceScreen android:key="dash_options" android:title="@string/dashboard" android:icon="@drawable/nav_dial">
+        <ListPreference android:key="instrument_layout" android:title="@string/dashboard_mode"
+            android:entries="@array/layouts" android:entryValues="@array/layout_keys" android:defaultValue="mixed"/>
+        <SeekBarPreference android:key="hud_brightness" android:title="@string/hud_brightness"
+            android:defaultValue="55" android:max="100"/>
+    </PreferenceScreen>
     <PreferenceScreen
         android:key="screen_common_settings"
         android:icon="@drawable/ic_settings"
@@ -72,26 +124,6 @@
 
         </PreferenceCategory>
 
-        <ListPreference
-            android:defaultValue="system"
-            android:dialogTitle="@string/theme_mode"
-            android:entries="@array/theme_mode_entries"
-            android:entryValues="@array/theme_mode_values"
-            android:key="theme_mode"
-            android:summary="@string/theme_mode_description"
-            android:title="@string/theme_mode"
-            />
-
-        <ListPreference
-            android:defaultValue="0"
-            android:dialogTitle="@string/measure_system"
-            android:entries="@array/measure_options"
-            android:entryValues="@array/measure_option_values"
-            android:key="measure_system"
-            android:summary="@string/measure_system_description"
-            android:title="@string/measure_system"
-            />
-
     </PreferenceScreen>
 
 
@@ -99,10 +131,10 @@
         android:key="screen_obd_options"
         android:icon="@drawable/nav_link"
         android:summary="@string/obd_opt_description"
-        android:title="@string/obd_options">
+        android:title="@string/session_settings">
 
         <PreferenceCategory
-            android:title="@string/obd_options">
+            android:title="@string/session_settings">
 
             <ListPreference
                 android:defaultValue="0"
@@ -147,25 +179,6 @@
                 android:key="comm_baudrate"
                 android:title="@string/comm_baudrate"
                 android:summary="@string/comm_baudrate_description"
-                />
-
-            <ListPreference
-                android:defaultValue="0"
-                android:dialogTitle="@string/select_protocol"
-                android:entries="@array/empty"
-                android:entryValues="@array/empty"
-                android:key="protocol"
-                android:title="@string/select_protocol"
-                />
-
-            <com.fr3ts0n.ecu.gui.androbd.SearchableMultiSelectListPreference
-                android:defaultValue="@array/empty"
-                android:dialogTitle="@string/items_for_display"
-                android:entries="@array/empty"
-                android:entryValues="@array/empty"
-                android:key="data_items"
-                android:summary="@string/items_for_display_descr"
-                android:title="@string/items_for_display"
                 />
 
         </PreferenceCategory>
@@ -311,7 +324,7 @@
         </PreferenceCategory>
 
         <PreferenceCategory
-            android:title="@string/obd_options">
+            android:title="@string/session_settings">
 
             <MultiSelectListPreference
                 android:defaultValue="@array/empty"

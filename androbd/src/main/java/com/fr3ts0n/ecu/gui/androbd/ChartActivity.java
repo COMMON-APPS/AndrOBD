@@ -46,8 +46,6 @@ import org.achartengine.renderer.XYMultipleSeriesRenderer;
 import org.achartengine.renderer.XYSeriesRenderer;
 
 import java.util.Objects;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.TreeSet;
 
 /**
@@ -107,6 +105,57 @@ public class ChartActivity extends AppCompatActivity
 
 	/** do live updates? */
 	private boolean doLiveUpdates = false;
+    private XYSeries[] liveSeries;
+
+    interface SeriesSelection { void accept(int[] positions); }
+
+    static void chooseSeries(AppCompatActivity host, ListAdapter source, int[] positions, SeriesSelection open) {
+        if (positions.length <= 2) {
+            if (positions.length > 0) open.accept(positions);
+            return;
+        }
+        String[] labels = new String[positions.length];
+        boolean[] checked = new boolean[positions.length];
+        checked[0] = checked[1] = true;
+        for (int i = 0; i < positions.length; i++) {
+            EcuDataPv pv = (EcuDataPv) source.getItem(positions[i]);
+            labels[i] = String.valueOf(pv.get(EcuDataPv.FID_DESCRIPT));
+        }
+        var dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
+                .setTitle(R.string.compare_sensors)
+                .setMultiChoiceItems(labels, checked, (d, index, enabled) -> {
+                    checked[index] = enabled;
+                    int count = 0;
+                    for (boolean selected : checked) if (selected) count++;
+                    ((androidx.appcompat.app.AlertDialog)d).getButton(-1).setEnabled(count > 0 && count <= 2);
+                }).setPositiveButton(R.string.chart, (d, which) -> {
+                    int[] selection = new int[2];
+                    int count = 0;
+                    for (int i = 0; i < positions.length; i++) if (checked[i]) selection[count++] = positions[i];
+                    open.accept(java.util.Arrays.copyOf(selection, count));
+                }).setNegativeButton(android.R.string.cancel, null).create();
+        dialog.show();
+    }
+
+    private void togglePause() {
+        if (liveSeries == null) {
+            liveSeries = sensorData.getSeries();
+            sensorData.clear();
+            for (XYSeries source : liveSeries) {
+                XYSeries snapshot = new XYSeries(source.getTitle(), source.getScaleNumber());
+                synchronized (source) {
+                    for (int i = 0; i < source.getItemCount(); i++)
+                        snapshot.add(source.getX(i), source.getY(i));
+                }
+                sensorData.addSeries(snapshot);
+            }
+        } else {
+            sensorData.clear();
+            for (XYSeries source : liveSeries) sensorData.addSeries(source);
+            liveSeries = null;
+        }
+        chartView.invalidate();
+    }
 
 	private static ListAdapter mAdapter = null;
 
@@ -136,6 +185,7 @@ public class ChartActivity extends AppCompatActivity
 	public boolean onCreateOptionsMenu(Menu menu)
 	{
 		getMenuInflater().inflate(R.menu.chart, menu);
+        menu.findItem(R.id.pause_plot).setVisible(doLiveUpdates);
 		return true;
 	}
 
@@ -146,6 +196,11 @@ public class ChartActivity extends AppCompatActivity
 		SettingsActivity.applyLocale(this);
 
 		super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
+        if (mAdapter == null || MainActivity.prefs == null || !getIntent().hasExtra(POSITIONS)) {
+            finish();
+            return;
+        }
 		getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
 		                     WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
@@ -200,7 +255,20 @@ public class ChartActivity extends AppCompatActivity
 		renderer.setGridColor(getColor(R.color.stroke));
 		renderer.setShowGrid(true);
 		renderer.setFitLegend(true);
-		renderer.setClickEnabled(false);
+		renderer.setClickEnabled(true);
+        renderer.setPanEnabled(true, true);
+        renderer.setZoomEnabled(true, true);
+        renderer.setSelectableBuffer((int) (24 * getResources().getDisplayMetrics().density));
+        chartView.setContentDescription(getString(R.string.inspect));
+        chartView.setOnClickListener(v -> {
+            var point = chartView.getCurrentSeriesAndPoint();
+            if (point == null) return;
+            var series = sensorData.getSeriesAt(point.getSeriesIndex());
+            String time = java.text.DateFormat.getTimeInstance().format(new java.util.Date((long)point.getXValue()));
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(series.getTitle()).setMessage(time + "   " + point.getValue() + " " + renderer.getYTitle(point.getSeriesIndex()))
+                    .setPositiveButton(android.R.string.ok, null).show();
+        });
 		// set up chart data
 		setUpChartData(positions);
 		// make chart visible
@@ -235,21 +303,9 @@ public class ChartActivity extends AppCompatActivity
 		{
 
 			if (msg.what == MainActivity.MESSAGE_UPDATE_VIEW) {
-				// Carry-forward: if a series hasn't received a new value for more than
-				// 1.5 s, add a duplicate point at the current time so the flat line
-				// extends to the right rather than being absent (issue #180).
-				long now = System.currentTimeMillis();
-				for (org.achartengine.model.XYSeries series : sensorData.getSeries())
-				{
-					int count = series.getItemCount();
-					if (count > 0 && now - (long) series.getX(count - 1) > 1500)
-					{
-						series.add(now, series.getY(count - 1));
-					}
-				}
-				/* update chart */
-				chartView.invalidate();
-			} else if (msg.what == MainActivity.MESSAGE_TOOLBAR_VISIBLE) {
+                if (liveSeries == null) chartView.invalidate();
+                sendEmptyMessageDelayed(MainActivity.MESSAGE_UPDATE_VIEW, 1000);
+            } else if (msg.what == MainActivity.MESSAGE_TOOLBAR_VISIBLE) {
 				Boolean visible = (Boolean) msg.obj;
 				// set action bar visibility
 				ActionBar ab = getSupportActionBar();
@@ -274,7 +330,12 @@ public class ChartActivity extends AppCompatActivity
 	public boolean onOptionsItemSelected(MenuItem item)
 	{
 		int itemId = item.getItemId();
-		if (itemId == R.id.full_chart) {
+		if (itemId == R.id.pause_plot) {
+            togglePause();
+            item.setTitle(liveSeries != null ? R.string.resume_chart : R.string.pause_chart);
+            return true;
+        }
+        if (itemId == R.id.full_chart) {
 			ActionBar bar = getSupportActionBar();
 			if (bar != null) bar.hide();
 			chartView.setOnTouchListener((v, event) -> {
@@ -288,6 +349,7 @@ public class ChartActivity extends AppCompatActivity
 		}
 		if (itemId == R.id.share) {
 			new ExportTask(this).execute(sensorData);
+            return true;
 		}
 		return super.onOptionsItemSelected(item);
 	}
@@ -307,55 +369,19 @@ public class ChartActivity extends AppCompatActivity
 		}
 		ObdProt.resetFixedPid();
 		// allow sleeping again
-		wakeLock.release();
+		if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
 		super.onDestroy();
 	}
 
-	private final Timer refreshTimer = new Timer();
+    @Override protected void onStart() {
+        super.onStart();
+        if (doLiveUpdates) mHandler.sendEmptyMessage(MainActivity.MESSAGE_UPDATE_VIEW);
+    }
 
-	/**
-	 * Timer Task to cyclically update data screen
-	 */
-	private final TimerTask updateTask = new TimerTask()
-	{
-		@Override
-		public void run()
-		{
-			/* forward message to update the view */
-			Message msg = mHandler.obtainMessage(MainActivity.MESSAGE_UPDATE_VIEW);
-			mHandler.sendMessage(msg);
-		}
-	};
-
-
-	/* (non-Javadoc)
-	 * @see android.app.Activity#onStart()
-	 */
-	@Override
-	protected void onStart()
-	{
-		super.onStart();
-		// start display update task
-		try
-		{
-			if(doLiveUpdates) {
-				refreshTimer.schedule(updateTask, 0, 1000);
-			}
-		} catch (Exception e)
-		{
-			// exception ignored here ...
-		}
-	}
-
-	/* (non-Javadoc)
-	 * @see android.app.Activity#onStop()
-	 */
-	@Override
-	protected void onStop()
-	{
-		refreshTimer.purge();
-		super.onStop();
-	}
+    @Override protected void onStop() {
+        mHandler.removeMessages(MainActivity.MESSAGE_UPDATE_VIEW);
+        super.onStop();
+    }
 
 	/**
 	 * Set up all the charting data series
@@ -382,7 +408,8 @@ public class ChartActivity extends AppCompatActivity
 			pidNumbers.add(pid);
 
 			// Get display color ...
-			int pidColor = ColorAdapter.visibleColor(this, currPv);
+			int pidColor = currPv.get(EcuDataPv.FID_COLOR) == null && i < 2
+                    ? getColor(i == 0 ? R.color.signal : R.color.blue) : ColorAdapter.visibleColor(this, currPv);
 
 			// get contained data series
 			currSeries = (XYSeries) currPv.get(ObdItemAdapter.FID_DATA_SERIES);
@@ -405,7 +432,7 @@ public class ChartActivity extends AppCompatActivity
 			XYSeriesRenderer r = new XYSeriesRenderer();
 			r.setColor(pidColor);
 			r.setLineWidth(2 * getResources().getDisplayMetrics().density);
-			r.setStroke(getStroke(pid!=0?pid:position));
+			r.setStroke(getStroke(i * ColorAdapter.colors.length));
 			// register line renderer
 			renderer.addSeriesRenderer(i, r);
 			i++;

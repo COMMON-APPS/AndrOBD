@@ -95,6 +95,7 @@ public final class UsbDeviceListActivity extends AppCompatActivity
 	public void onCreate(Bundle savedInstanceState)
 	{
 		super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
 		setContentView(R.layout.usb_list);
 		ModernUiUtils.fitContent(this);
 

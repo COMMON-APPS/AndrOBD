@@ -110,6 +110,7 @@ public class SettingsActivity extends AppCompatActivity
 		// Apply locale before calling super.onCreate()
 		applyLocale(this);
 		super.onCreate(savedInstanceState);
+        ModernUiUtils.theme(this);
 		ModernUiUtils.fitContent(this);
 
 		if (savedInstanceState == null)
@@ -205,6 +206,8 @@ public class SettingsActivity extends AppCompatActivity
 
 			setPreferencesFromResource(R.xml.settings, rootKey);
 			if (rootKey != null) removeIconGaps(getPreferenceScreen());
+            ListPreference theme = findPreference("theme_mode");
+            if (theme != null) theme.setSummary(theme.getEntry());
 
 			for (String key : extKeys)
 			{
@@ -223,7 +226,26 @@ public class SettingsActivity extends AppCompatActivity
 			setupPidSelection();
 			// update network selection fields
 			updateNetworkSelections();
-			setPrefClickListener(KEY_BITCOIN);
+			for (String key : networkKeys) {
+                Preference field = findPreference(key);
+                if (field == null) continue;
+                field.setOnPreferenceChangeListener((pref, value) -> {
+                    boolean port = "device_port".equals(pref.getKey());
+                    boolean valid = !value.toString().trim().isEmpty();
+                    if (port) {
+                        try {
+                            int number = Integer.parseInt(value.toString());
+                            valid = number > 0 && number <= 65535;
+                        } catch (NumberFormatException ignored) {
+                            valid = false;
+                        }
+                    }
+                    if (!valid) android.widget.Toast.makeText(requireContext(),
+                            port ? R.string.invalid_port : R.string.invalid_host, android.widget.Toast.LENGTH_LONG).show();
+                    return valid;
+                });
+            }
+            setPrefClickListener(KEY_BITCOIN);
 			setPrefClickListener(KEY_OPEN_LOG_DIR);
 		}
 
@@ -247,11 +269,11 @@ public class SettingsActivity extends AppCompatActivity
 			getListView().addOnChildAttachStateChangeListener(
 				new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
 					@Override public void onChildViewAttachedToWindow(@NonNull View row) {
-						row.setBackgroundResource(R.drawable.panel);
+						row.setBackgroundColor(requireContext().getColor(R.color.panel));
 						row.setForeground(androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.row_feedback));
 						row.setMinimumHeight(gap * 5);
 						if (row.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams lp)
-							lp.bottomMargin = gap / 2;
+							lp.bottomMargin = 2;
 					}
 					@Override public void onChildViewDetachedFromWindow(@NonNull View row) {}
 				});
@@ -476,21 +498,21 @@ public class SettingsActivity extends AppCompatActivity
 			for(String key : networkKeys)
 			{
 				Preference pref = findPreference(key);
-				if (pref != null) pref.setEnabled(networkSelected);
+				if (pref != null) pref.setVisible(networkSelected);
 			}
 
 			// enable/disable bluetooth specific entries
 			for(String key : bluetoothKeys)
 			{
 				Preference pref = findPreference(key);
-				if (pref != null) pref.setEnabled(bluetoothSelected);
+				if (pref != null) pref.setVisible(bluetoothSelected);
 			}
 
 			// enable/disable usb specific entries
 			for(String key : usbKeys)
 			{
 				Preference pref = findPreference(key);
-				if (pref != null) pref.setEnabled(usbSelected);
+				if (pref != null) pref.setVisible(usbSelected);
 			}
 		}
 
@@ -598,7 +620,11 @@ public class SettingsActivity extends AppCompatActivity
 				currPref.setSummary(currPref.getText());
 			}
 
-			if(KEY_COMM_MEDIUM.equals(key))
+			if ("contrast".equals(key) || "theme_mode".equals(key)) {
+                if (isAdded()) requireActivity().recreate();
+            }
+
+            if(KEY_COMM_MEDIUM.equals(key))
 				updateNetworkSelections();
 
 			if(ELM_TIMING_SELECT.equals(key))
