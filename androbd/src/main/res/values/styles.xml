@@ -1,7 +1,51 @@
 <resources>
-    <!-- Application theme. -->
-    <style name="AppTheme" parent="Theme.Material3.DayNight" >
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/launch</item>
+    </style>
+    <style name="AppTheme" parent="Theme.Material3.DayNight">
         <item name="android:activatedBackgroundIndicator">@drawable/activated_background</item>
-        <item name="android:fitsSystemWindows">true</item>
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:colorBackground">@color/canvas</item>
+        <item name="colorSurface">@color/panel</item>
+        <item name="colorSurfaceContainer">@color/panel</item>
+        <item name="colorSurfaceContainerHigh">@color/panel</item>
+        <item name="colorSurfaceContainerLow">@color/canvas</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorPrimary">@color/signal</item>
+        <item name="colorOnPrimary">@color/on_signal</item>
+        <item name="colorSecondary">@color/signal</item>
+        <item name="colorPrimaryContainer">@color/row_activated</item>
+        <item name="colorSecondaryContainer">@color/row_activated</item>
+        <item name="colorOnSecondaryContainer">@color/signal</item>
+        <item name="colorError">@color/danger</item>
+        <item name="colorOutlineVariant">@color/stroke</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:colorAccent">@color/signal</item>
+        <item name="actionBarStyle">@style/CockpitBar</item>
+    </style>
+    <style name="CockpitBar" parent="Widget.Material3.ActionBar.Solid">
+        <item name="background">@color/canvas</item>
+        <item name="elevation">0dp</item>
+    </style>
+    <style name="Tile" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_margin">4dp</item>
+        <item name="android:minHeight">100dp</item>
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconSize">26dp</item>
+        <item name="iconPadding">10dp</item>
+        <item name="iconTint">@color/signal</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="backgroundTint">@color/panel</item>
+        <item name="strokeColor">@color/stroke</item>
     </style>
 </resources>

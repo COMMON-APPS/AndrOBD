@@ -20,7 +20,6 @@ package com.fr3ts0n.ecu.gui.androbd;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.PorterDuff;
 import android.preference.PreferenceManager;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -211,7 +210,7 @@ class ObdItemAdapter extends ArrayAdapter<Object>
         Number max = (Number) currPv.get(EcuDataPv.FID_MAX);
         int pid = currPv.getAsInt(EcuDataPv.FID_PID);
         // Get display color ...
-        int pidColor = ColorAdapter.getItemColor(currPv);
+        int pidColor = ColorAdapter.visibleColor(getContext(), currPv);
 
         try
         {
@@ -238,7 +237,7 @@ class ObdItemAdapter extends ArrayAdapter<Object>
                     && colVal instanceof Number)
             {
                 holder.progressBar.setVisibility(ProgressBar.VISIBLE);
-                holder.progressBar.getProgressDrawable().setColorFilter(pidColor, PorterDuff.Mode.SRC_IN);
+                holder.progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(pidColor));
                 holder.progressBar.setProgress((int) (100 * ((((Number) colVal).doubleValue() - min.doubleValue()) / (max.doubleValue() - min.doubleValue()))));
             } else
             {
@@ -250,7 +249,8 @@ class ObdItemAdapter extends ArrayAdapter<Object>
             fmtText = String.valueOf(colVal);
         }
         // set value
-        holder.tvValue.setText(fmtText);
+        holder.tvValue.setText(colVal == null ? "—" : fmtText);
+        holder.tvValue.setTextColor(getContext().getColor(colVal == null ? R.color.muted : R.color.ink));
         holder.tvUnits.setText(currPv.getUnits());
 
         return convertView;

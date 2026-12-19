@@ -76,6 +76,17 @@ public class ColorAdapter
         return pidColor;
     }
 
+    /** Adjust only the rendered color, retaining the stored palette selection. */
+    static int visibleColor(Context context, EcuDataPv pv) {
+        int base = getItemColor(pv);
+        int panel = context.getColor(R.color.panel);
+        int ink = context.getColor(R.color.ink);
+        int color = base;
+        for (int step = 1; step <= 10 && androidx.core.graphics.ColorUtils.calculateContrast(color, panel) < 3; step++)
+            color = androidx.core.graphics.ColorUtils.blendARGB(base, ink, step / 10f);
+        return color;
+    }
+
     @Override
     public View getView(int position, View convertView, ViewGroup parent)
     {

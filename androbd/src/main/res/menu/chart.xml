@@ -5,6 +5,7 @@
         Compatible with Android 4.1+ using standard menu components
     -->
 
+    <item android:id="@+id/full_chart" android:title="@string/full_chart" android:icon="@drawable/ic_visibility" app:showAsAction="ifRoom" />
     <item
         android:id="@+id/share"
         android:title="@string/share"

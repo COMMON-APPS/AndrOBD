@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:padding="16dp"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
 
     <TextView
@@ -9,13 +11,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Large" />
+        android:textAppearance="?attr/textAppearanceTitleLarge" android:textColor="@color/signal" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="16dp">
+        android:layout_marginTop="12dp" android:background="@drawable/panel" android:padding="16dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -32,7 +34,7 @@
                 android:id="@+id/range_min"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="2"
+                android:layout_weight="4"
                 android:gravity="start"
                 android:text="0.0" />
 
@@ -40,7 +42,7 @@
                 android:id="@+id/range_units"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="8"
+                android:layout_weight="4"
                 android:gravity="center"
                 android:text="/min" />
 
@@ -48,18 +50,18 @@
                 android:id="@+id/range_max"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="2"
+                android:layout_weight="4"
                 android:gravity="end"
                 android:text="100.0" />
 
         </LinearLayout>
 
-        <SeekBar
+        <SeekBar android:minHeight="48dp"
             android:id="@+id/sb_min"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <SeekBar
+        <SeekBar android:minHeight="48dp"
             android:id="@+id/sb_max"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -70,7 +72,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="16dp">
+        android:layout_marginTop="12dp" android:background="@drawable/panel" android:padding="16dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -86,7 +88,7 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="2"
+                android:layout_weight="4"
                 android:gravity="start"
                 android:text="0" />
 
@@ -94,7 +96,7 @@
                 android:id="@+id/txt_update_period"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="8"
+                android:layout_weight="4"
                 android:gravity="center"
                 android:labelFor="@id/sb_update_period"
                 android:text="s" />
@@ -102,13 +104,13 @@
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="2"
+                android:layout_weight="4"
                 android:gravity="end"
                 android:text="100" />
 
         </LinearLayout>
 
-        <SeekBar
+        <SeekBar android:minHeight="48dp"
             android:id="@+id/sb_update_period"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -121,7 +123,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="16dp">
+        android:layout_marginTop="12dp" android:background="@drawable/panel" android:padding="16dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -129,7 +131,7 @@
             android:labelFor="@id/pid_color"
             android:text="@string/display_color" />
 
-        <Spinner
+        <Spinner android:minHeight="48dp"
             android:id="@+id/pid_color"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
@@ -139,27 +141,22 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:layout_marginTop="16dp" android:orientation="vertical">
 
         <Button
-            android:id="@+id/btnReset"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:id="@+id/btnReset" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/reset_default" />
 
         <Button
-            android:id="@+id/btnCancel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:id="@+id/btnCancel" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@android:string/cancel" />
 
         <Button
             android:id="@+id/btnOk"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@android:string/ok" />
     </LinearLayout>
 </LinearLayout>
+</ScrollView>

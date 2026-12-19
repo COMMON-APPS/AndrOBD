@@ -100,7 +100,11 @@ public class SearchableMultiSelectListPreferenceDialogFragment
         }
 
         final EditText search = new EditText(getContext());
-        search.setHint("Search...");
+        search.setHint(R.string.sensor_search);
+        search.setSingleLine(true);
+        int inset = Math.round(16 * getResources().getDisplayMetrics().density);
+        search.setPadding(inset, inset, inset, inset);
+        search.setBackgroundResource(R.drawable.badge);
 
         final ListView listView = new ListView(getContext());
 
@@ -173,6 +177,7 @@ public class SearchableMultiSelectListPreferenceDialogFragment
 
         android.widget.LinearLayout container = new android.widget.LinearLayout(getContext());
         container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(inset, inset, inset, 0);
         container.addView(search);
         container.addView(listView);
 

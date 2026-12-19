@@ -1,84 +1,63 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#20FFFFFF"
-        android:gravity="center">
-
-        <ImageView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:maxWidth="240dp"
-            android:maxHeight="240dp"
-            android:contentDescription="@string/logo"
-            android:src="@drawable/logo" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:orientation="vertical"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="bottom"
-        android:background="#40000000">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:contentDescription="@string/url_app_mainpage"
-            android:focusable="true"
-            android:gravity="center"
-            android:onClick="browseClickedUrl"
-            android:text="@string/app_name"
-            android:textAppearance="@android:style/TextAppearance.Medium"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:contentDescription="@string/url_app_releases"
-            android:enabled="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:onClick="browseClickedUrl"
-            android:text="@string/app_version"
-            android:textAppearance="@android:style/TextAppearance.Small"
-            android:textStyle="bold"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/copyright_fr3ts0n"
-            android:textAppearance="@android:style/TextAppearance.Small"
-            />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:contentDescription="@string/url_app_translation"
-            android:focusable="true"
-            android:gravity="center"
-            android:onClick="browseClickedUrl"
-            android:text="@string/translation_credits"
-            android:textAppearance="@android:style/TextAppearance.Small"
-            />
-    </LinearLayout>
-
-    <ListView
-        android:id="@android:id/list"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:visibility="invisible"/>
-
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ListView android:id="@android:id/list" android:layout_width="match_parent"
+        android:layout_height="0dp" android:visibility="gone" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp">
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/mark_base" app:cardCornerRadius="24dp"
+                app:strokeWidth="0dp" app:cardElevation="0dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="20dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/vehicle_title" android:textColor="#A6C3D0" android:textSize="14sp"/>
+                    <TextView android:id="@+id/vehicle_status" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:textColor="#FFFFFF"
+                        android:textSize="26sp" android:textStyle="bold"/>
+                    <ImageView android:layout_width="match_parent" android:layout_height="128dp"
+                        android:scaleType="fitCenter" android:src="@drawable/cockpit_car" android:importantForAccessibility="no"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/connect_vehicle" android:layout_width="match_parent"
+                        android:layout_height="60dp" android:textColor="#062128" app:backgroundTint="#22D3EE"
+                        app:icon="@drawable/nav_link" app:iconTint="#062128" app:iconGravity="textStart"/>
+                    <Button android:id="@+id/adapter_settings" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/select_medium" android:textColor="#8FEAFF"/>
+                    <Button android:id="@+id/demo" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/demo_action" android:textColor="#8FEAFF"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="22dp" android:layout_marginBottom="8dp"
+                android:text="@string/quick_tools" android:textSize="20sp" android:textStyle="bold"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                <Button style="@style/Tile" android:id="@+id/live_tile" android:text="@string/live_title" app:icon="@drawable/nav_live"/>
+                <Button style="@style/Tile" android:id="@+id/tests_tile" android:text="@string/diagnostics_title" app:icon="@drawable/nav_diagnose"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                <Button style="@style/Tile" android:id="@+id/load_tile" android:text="@string/load" app:icon="@drawable/ic_history"/>
+                <Button style="@style/Tile" android:id="@+id/settings_tile" android:text="@string/settings" app:icon="@drawable/ic_settings"/>
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:paddingTop="16dp" android:text="@string/copyright_fr3ts0n"
+                android:textColor="@color/muted" android:textSize="12sp"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
+                <Button style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:contentDescription="@string/url_app_mainpage" android:onClick="browseClickedUrl"
+                    android:text="@string/app_name"/>
+                <Button style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:contentDescription="@string/url_app_releases" android:onClick="browseClickedUrl"
+                    android:text="@string/app_version"/>
+                <Button style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:contentDescription="@string/url_app_translation" android:onClick="browseClickedUrl"
+                    android:text="@string/translation_credits"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

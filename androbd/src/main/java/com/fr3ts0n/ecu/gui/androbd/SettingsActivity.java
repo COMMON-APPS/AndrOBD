@@ -34,10 +34,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBar;
+
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+
+
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.MultiSelectListPreference;
@@ -60,6 +60,8 @@ import java.util.logging.Logger;
 public class SettingsActivity extends AppCompatActivity
 	implements PreferenceFragmentCompat.OnPreferenceStartScreenCallback
 {
+	static final String OPEN_ADAPTER_OPTIONS = "adapter_options";
+
 	// Preference keys referenced from outside this class (MainActivity, ObdItemAdapter) -
 	// kept at this level, unlike the Settings-internal-only keys below, so those external
 	// call sites don't need to change.
@@ -108,12 +110,19 @@ public class SettingsActivity extends AppCompatActivity
 		// Apply locale before calling super.onCreate()
 		applyLocale(this);
 		super.onCreate(savedInstanceState);
+		ModernUiUtils.fitContent(this);
 
 		if (savedInstanceState == null)
 		{
+			SettingsFragment initial = new SettingsFragment();
+			if (getIntent().getBooleanExtra(OPEN_ADAPTER_OPTIONS, false)) {
+				Bundle args = new Bundle();
+				args.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, "screen_obd_options");
+				initial.setArguments(args);
+			}
 			getSupportFragmentManager()
 				.beginTransaction()
-				.replace(android.R.id.content, new SettingsFragment())
+				.replace(android.R.id.content, initial)
 				.commit();
 		}
 	}
@@ -195,6 +204,7 @@ public class SettingsActivity extends AppCompatActivity
 			prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
 
 			setPreferencesFromResource(R.xml.settings, rootKey);
+			if (rootKey != null) removeIconGaps(getPreferenceScreen());
 
 			for (String key : extKeys)
 			{
@@ -217,65 +227,34 @@ public class SettingsActivity extends AppCompatActivity
 			setPrefClickListener(KEY_OPEN_LOG_DIR);
 		}
 
-		/**
-		 * Each time a nested PreferenceScreen is entered or backed out of, this fragment's
-		 * view is destroyed and a new one created (FragmentTransaction.replace()). Something
-		 * in the framework/AppCompat already positions list_container correctly below the
-		 * status bar and action bar for a freshly created fragment - but that mechanism
-		 * doesn't reliably re-run for every (re)created instance, occasionally leaving
-		 * list_container at y=0, rendered under the status bar and action bar. Only patch
-		 * it when that's actually happened (current position is at/near the top) - the
-		 * expected offset is already correct far more often than not, and blindly adding
-		 * padding regardless would double it up on top of whatever positioned it correctly
-		 * in the first place. Posted rather than applied inline, both so the view has a
-		 * real on-screen position to check yet, and so the action bar has its final
-		 * measured height.
-		 */
+		private void removeIconGaps(androidx.preference.PreferenceGroup group) {
+			for (int i = 0; i < group.getPreferenceCount(); i++) {
+				Preference pref = group.getPreference(i);
+				pref.setIconSpaceReserved(false);
+				if (pref instanceof androidx.preference.PreferenceGroup child) removeIconGaps(child);
+			}
+		}
+
 		@Override
 		public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState)
 		{
 			super.onViewCreated(view, savedInstanceState);
-			view.post(() -> fixUnpaddedListContainer(view));
-		}
-
-		private void fixUnpaddedListContainer(@NonNull View fragmentView)
-		{
-			View listContainer = fragmentView.findViewById(android.R.id.list_container);
-			if (listContainer == null) return;
-
-			int statusBarHeight = 0;
-			WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(fragmentView);
-			if (insets != null)
-			{
-				statusBarHeight = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-			}
-
-			int actionBarHeight = 0;
-			if (requireActivity() instanceof AppCompatActivity)
-			{
-				ActionBar actionBar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
-				if (actionBar != null)
-				{
-					actionBarHeight = actionBar.getHeight();
-				}
-			}
-			int expectedTop = statusBarHeight + actionBarHeight;
-
-			int[] screenLocation = new int[2];
-			listContainer.getLocationOnScreen(screenLocation);
-			int actualTop = screenLocation[1];
-
-			// Comfortably below "unpadded" (0) but still well short of the correct offset -
-			// avoids both a false negative from minor measurement variance and a false
-			// positive that would double-pad an already-correct layout.
-			if (actualTop < statusBarHeight)
-			{
-				listContainer.setPadding(
-					listContainer.getPaddingLeft(),
-					listContainer.getPaddingTop() + (expectedTop - actualTop),
-					listContainer.getPaddingRight(),
-					listContainer.getPaddingBottom());
-			}
+			requireActivity().setTitle(getPreferenceScreen().getTitle());
+			int gap = Math.round(12 * getResources().getDisplayMetrics().density);
+			getListView().setPadding(gap, gap, gap, gap);
+			getListView().setClipToPadding(false);
+			setDivider(null);
+			getListView().addOnChildAttachStateChangeListener(
+				new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
+					@Override public void onChildViewAttachedToWindow(@NonNull View row) {
+						row.setBackgroundResource(R.drawable.panel);
+						row.setForeground(androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.row_feedback));
+						row.setMinimumHeight(gap * 5);
+						if (row.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams lp)
+							lp.bottomMargin = gap / 2;
+					}
+					@Override public void onChildViewDetachedFromWindow(@NonNull View row) {}
+				});
 		}
 
 		/**

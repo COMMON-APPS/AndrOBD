@@ -19,6 +19,9 @@
 package com.fr3ts0n.ecu.gui.androbd;
 
 import android.view.View;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import android.view.ViewGroup;
 import android.widget.ListView;
 
@@ -27,6 +30,38 @@ import android.widget.ListView;
  * Compatible with Android 4.1+
  */
 public class ModernUiUtils {
+    /** AppCompat may lay out content beneath the bar on edge-to-edge windows. */
+    static void fitContent(AppCompatActivity activity) {
+        View content = activity.findViewById(android.R.id.content);
+        View decor = activity.getWindow().getDecorView();
+        boolean light = activity.getResources().getBoolean(R.bool.light_system_bars);
+        var controller = androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(), decor);
+        controller.setAppearanceLightStatusBars(light);
+        controller.setAppearanceLightNavigationBars(light);
+        View bar = activity.findViewById(androidx.appcompat.R.id.action_bar_container);
+        int[] location = new int[2];
+        content.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(content);
+            if (insets == null) return;
+            var safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            int top = safe.top;
+            if (bar != null && bar.isShown()) {
+                bar.getLocationInWindow(location);
+                top = Math.max(top, location[1] + bar.getHeight());
+            }
+            content.getLocationInWindow(location);
+            int above = Math.max(0, top - location[1]);
+            int below = Math.max(0, location[1] + content.getHeight() - decor.getHeight() + safe.bottom);
+            int left = Math.max(0, safe.left - location[0]);
+            int right = Math.max(0, location[0] + content.getWidth() - decor.getWidth() + safe.right);
+            if (content.getPaddingTop() != above || content.getPaddingBottom() != below
+                    || content.getPaddingLeft() != left || content.getPaddingRight() != right) {
+                content.setPadding(left, above, right, below);
+            }
+        });
+    }
+
 
     /**
      * Optimize ListView performance with modern techniques

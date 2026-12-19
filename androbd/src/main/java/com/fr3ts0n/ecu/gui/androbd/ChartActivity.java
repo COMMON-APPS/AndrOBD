@@ -19,7 +19,6 @@
 package com.fr3ts0n.ecu.gui.androbd;
 
 import android.annotation.SuppressLint;
-import android.graphics.Color;
 import android.graphics.Paint.Align;
 import android.os.Bundle;
 import android.os.Handler;
@@ -184,11 +183,21 @@ public class ChartActivity extends AppCompatActivity
 		chartView = ChartFactory.getTimeChartView(this, sensorData, renderer, "H:mm:ss");
 		// set up global renderer
 		float textSize = new EditText(this).getTextSize();
-		renderer.setLabelsTextSize(textSize/2);
+		renderer.setLabelsTextSize(textSize * 0.72f);
+		renderer.setLegendTextSize(textSize * 0.8f);
+		renderer.setAxisTitleTextSize(textSize * 0.72f);
+		renderer.setApplyBackgroundColor(true);
+		renderer.setBackgroundColor(getColor(R.color.panel));
+		renderer.setMarginsColor(getColor(R.color.canvas));
+		renderer.setAxesColor(getColor(R.color.muted));
+		renderer.setLabelsColor(getColor(R.color.ink));
+		renderer.setXLabelsColor(getColor(R.color.muted));
+		int gutter = (int) (textSize * 1.6f);
+		renderer.setMargins(new int[]{gutter, gutter, gutter * 2, gutter});
 		renderer.setXTitle(getString(R.string.time));
 		renderer.setXLabels(5);
 		renderer.setYLabels(5);
-		renderer.setGridColor(Color.DKGRAY);
+		renderer.setGridColor(getColor(R.color.stroke));
 		renderer.setShowGrid(true);
 		renderer.setFitLegend(true);
 		renderer.setClickEnabled(false);
@@ -196,6 +205,7 @@ public class ChartActivity extends AppCompatActivity
 		setUpChartData(positions);
 		// make chart visible
 		setContentView(chartView);
+		ModernUiUtils.fitContent(this);
 		// limit selected PIDs to selection
 		MainActivity.setFixedPids(pidNumbers);
 		// if auto hiding selected ...
@@ -264,6 +274,18 @@ public class ChartActivity extends AppCompatActivity
 	public boolean onOptionsItemSelected(MenuItem item)
 	{
 		int itemId = item.getItemId();
+		if (itemId == R.id.full_chart) {
+			ActionBar bar = getSupportActionBar();
+			if (bar != null) bar.hide();
+			chartView.setOnTouchListener((v, event) -> {
+				if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+					if (bar != null) bar.show();
+					v.setOnTouchListener(toolBarHider);
+				}
+				return false;
+			});
+			return true;
+		}
 		if (itemId == R.id.share) {
 			new ExportTask(this).execute(sensorData);
 		}
@@ -360,7 +382,7 @@ public class ChartActivity extends AppCompatActivity
 			pidNumbers.add(pid);
 
 			// Get display color ...
-			int pidColor = ColorAdapter.getItemColor(currPv);
+			int pidColor = ColorAdapter.visibleColor(this, currPv);
 
 			// get contained data series
 			currSeries = (XYSeries) currPv.get(ObdItemAdapter.FID_DATA_SERIES);
@@ -382,6 +404,7 @@ public class ChartActivity extends AppCompatActivity
 			/* set up new line renderer */
 			XYSeriesRenderer r = new XYSeriesRenderer();
 			r.setColor(pidColor);
+			r.setLineWidth(2 * getResources().getDisplayMetrics().density);
 			r.setStroke(getStroke(pid!=0?pid:position));
 			// register line renderer
 			renderer.addSeriesRenderer(i, r);

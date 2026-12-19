@@ -28,10 +28,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fr3ts0n.ecu.EcuDataPv;
-import com.github.anastr.speedviewlib.AwesomeSpeedometer;
 
-import java.text.DecimalFormat;
-import java.text.NumberFormat;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,9 +45,6 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 	private final List<EcuDataPv> items = new ArrayList<>();
 	private OnItemLongClickListener longClickListener;
 
-	/** format for numeric labels */
-	private static final NumberFormat labelFormat = new DecimalFormat("0;-#");
-
 	/** Callback for a long-press on a gauge item. */
 	interface OnItemLongClickListener
 	{
@@ -58,7 +53,7 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 
 	static class GaugeViewHolder extends RecyclerView.ViewHolder
 	{
-		AwesomeSpeedometer gauge;
+		InstrumentView gauge;
 		TextView tvDescr;
 
 		GaugeViewHolder(View itemView)
@@ -133,10 +128,8 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 				&& longClickListener.onItemLongClick(holder.getBindingAdapterPosition()));
 
 		// Get display color ...
-		int pidColor = ColorAdapter.getItemColor(currPv);
+		int pidColor = ColorAdapter.visibleColor(context, currPv);
 
-		// Taint background with PID color
-		holder.itemView.setBackgroundColor(pidColor & 0x10FFFFFF);
 		// set new values for display
 		holder.tvDescr.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
 
@@ -148,15 +141,7 @@ class ObdGaugeAdapter extends RecyclerView.Adapter<ObdGaugeAdapter.GaugeViewHold
 		if (minValue == null) minValue = 0f;
 		if (maxValue == null) maxValue = 255f;
 
-		// Tick triangles show in PID color
-		holder.gauge.setTrianglesColor(pidColor);
-		holder.gauge.setBackgroundCircleColor(pidColor & 0x20FFFFFF);
-		// Use PID specific units and value format
-		holder.gauge.setUnit(currPv.getUnits());
-		holder.gauge.setSpeedTextListener(aFloat -> String.format(format, aFloat));
-
-		holder.gauge.setMinSpeed(minValue.floatValue());
-		holder.gauge.setMaxSpeed(maxValue.floatValue());
-		holder.gauge.speedTo(value.floatValue());
+		holder.gauge.bind(minValue.floatValue(), maxValue.floatValue(), currPv.getUnits(),
+				format, pidColor, value);
 	}
 }

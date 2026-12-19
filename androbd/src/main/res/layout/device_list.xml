@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
+<merge xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <androidx.recyclerview.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView android:padding="12dp" android:clipToPadding="false"
         android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         />
 
     <TextView
-        android:id="@+id/empty_state"
+        android:id="@+id/empty_state" app:drawableTopCompat="@drawable/nav_link" android:drawablePadding="14dp" app:drawableTint="@color/signal" android:textColor="@color/muted"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"

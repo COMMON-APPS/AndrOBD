@@ -18,7 +18,8 @@
 
 package com.fr3ts0n.ecu.gui.androbd;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -44,7 +45,7 @@ public class ModernProgressDialog {
         messageView = dialogView.findViewById(R.id.progress_message);
         
         // Create dialog
-        dialog = new AlertDialog.Builder(context)
+        dialog = new MaterialAlertDialogBuilder(context)
             .setView(dialogView)
             .setCancelable(false)
             .create();

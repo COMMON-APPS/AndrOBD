@@ -61,6 +61,9 @@ public class TidItemAdapter extends ObdItemAdapter
         // Show icon
         ImageView ivIcon = convertView.findViewById(R.id.obd_icon);
         ivIcon.setVisibility(View.VISIBLE);
+        ivIcon.setImageResource(R.drawable.nav_tools);
+        ivIcon.setColorFilter(getContext().getColor(R.color.signal));
+        convertView.findViewById(R.id.obd_label).setVisibility(View.GONE);
 
         // Hide value
         TextView tvValue = convertView.findViewById(R.id.obd_value);
@@ -68,6 +71,7 @@ public class TidItemAdapter extends ObdItemAdapter
 
         // set description
         TextView tvUnits = convertView.findViewById(R.id.obd_units);
+        tvUnits.setMaxLines(Integer.MAX_VALUE);
         tvUnits.setText(String.valueOf(currPv.get(EcuDataPv.FID_DESCRIPT)));
 
         return convertView;

@@ -18,7 +18,7 @@
   ~
   -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical">
@@ -27,9 +27,9 @@
         android:id="@+id/num_found"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#666"
-        android:textColor="#fff"
-        android:paddingLeft="5dp"
+        android:background="@drawable/badge"
+        android:textColor="@color/signal"
+        android:padding="16dp"
         />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -45,14 +45,14 @@
         android:layout_height="match_parent"
         >
 
-        <androidx.recyclerview.widget.RecyclerView
+        <androidx.recyclerview.widget.RecyclerView android:padding="12dp" android:clipToPadding="false"
             android:id="@+id/deviceList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             />
 
         <TextView
-            android:id="@+id/empty_state"
+            android:id="@+id/empty_state" app:drawableTopCompat="@drawable/nav_link" android:drawablePadding="14dp" app:drawableTint="@color/signal" android:textColor="@color/muted"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"

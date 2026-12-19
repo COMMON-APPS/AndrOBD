@@ -89,6 +89,10 @@ public class DfcItemAdapter extends ObdItemAdapter
 		TextView tvDescr = v.findViewById(R.id.obd_label);
 		TextView tvValue = v.findViewById(R.id.obd_units);
 
+		tvValue.setTextColor(getContext().getColor(R.color.caution));
+		tvValue.setTextSize(20);
+		tvValue.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+		ivIcon.setColorFilter(getContext().getColor(R.color.caution));
 		tvValue.setText(String.valueOf(Objects.requireNonNull(currPv).get(EcuCodeItem.FID_CODE)));
 		tvDescr.setText(String.valueOf(currPv.get(EcuCodeItem.FID_DESCRIPT)));
 

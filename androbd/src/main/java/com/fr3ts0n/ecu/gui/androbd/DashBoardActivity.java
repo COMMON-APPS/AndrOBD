@@ -39,7 +39,7 @@ import com.fr3ts0n.ecu.EcuDataPv;
 import com.fr3ts0n.ecu.prot.obd.ObdProt;
 import com.fr3ts0n.pvs.PvChangeEvent;
 import com.fr3ts0n.pvs.PvChangeListener;
-import com.github.anastr.speedviewlib.Gauge;
+
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -60,11 +60,6 @@ public class DashBoardActivity extends AppCompatActivity
 	 * For passing the resource id of the <code>dashboard display</code>
 	 */
 	public static final String RES_ID = "RES_ID";
-
-	/**
-	 * Minimum size for gauges to be displayed
-	 */
-	private static int MIN_GAUGE_SIZE = 300; /* dp */
 
 	/**
 	 * the wake lock to keep app communication alive
@@ -92,14 +87,6 @@ public class DashBoardActivity extends AppCompatActivity
 		return mAdapter;
 	}
 
-	// screen distribution matrix
-	private static final int[][] rowCols=
-	{
-		{1,1},{1,1},{2,1},{2,2},{2,2},{3,2},{3,2},{4,2},{4,2},{3,3},
-		{4,3},{4,3},{4,3},{4,4},{4,4},{4,4},{4,4},{5,4},{5,4},{5,4},{5,4}
-	};
-
-
 	/**
 	 * Set list adapter as data source of display
 	 * @param Adapter List adapter
@@ -125,11 +112,11 @@ public class DashBoardActivity extends AppCompatActivity
 					RecyclerView.ViewHolder holder = grid.findViewHolderForAdapterPosition(msg.arg1);
 					if(holder instanceof ObdGaugeAdapter.GaugeViewHolder)
 					{
-						Gauge gauge = ((ObdGaugeAdapter.GaugeViewHolder)holder).gauge;
+						InstrumentView gauge = ((ObdGaugeAdapter.GaugeViewHolder)holder).gauge;
 						if(gauge != null)
 						{
 							Number val = (Number)currPv.get(EcuDataPv.FID_VALUE);
-							gauge.speedTo(val.floatValue());
+							gauge.update(val, true);
 						}
 					}
 					break;
@@ -146,24 +133,9 @@ public class DashBoardActivity extends AppCompatActivity
 	 */
 	void updateDashboardScaling()
 	{
-		// calculate minimum gauge size (1.6 inch) based on screen density
 		getWindowManager().getDefaultDisplay().getMetrics(metrics);
-		MIN_GAUGE_SIZE = Math.min( metrics.densityDpi * 15 / 10,
-								   Math.min(metrics.widthPixels, metrics.heightPixels));
-
-		int height = metrics.heightPixels;
-		int width = metrics.widthPixels;
-		int numColumns = Math.max(1, Math.min(positions.length, width / MIN_GAUGE_SIZE));
-		int numRows = Math.max(1, Math.min(positions.length, height / MIN_GAUGE_SIZE));
-
-		// distribute gauges on screen
-		if(positions.length < numColumns*numRows)
-		{
-			// read for corresponding number of gauges & orientation
-			numColumns = rowCols[positions.length][(width>height)?0:1];
-		}
-		/* get grid object */
-		gridLayoutManager.setSpanCount(numColumns);
+		int columns = Math.max(1, (int) (metrics.widthPixels / (metrics.density * 168)));
+		gridLayoutManager.setSpanCount(Math.max(1, Math.min(positions.length, columns)));
 
 		adapter.clear();
 		pidNumbers.clear();
@@ -208,7 +180,17 @@ public class DashBoardActivity extends AppCompatActivity
 
 		// set the desired content screen
 		int resId = getIntent().getIntExtra(RES_ID, R.layout.dashboard);
+		if (resId == R.layout.head_up) {
+			getDelegate().setLocalNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES);
+		}
 		setContentView(resId);
+		ModernUiUtils.fitContent(this);
+		if (resId == R.layout.dashboard) {
+			findViewById(R.id.show_hud).setOnClickListener(v -> startActivity(
+					new Intent(this, DashBoardActivity.class)
+							.putExtra(POSITIONS, positions).putExtra(RES_ID, R.layout.head_up)));
+			findViewById(R.id.dashboard_back).setOnClickListener(v -> finish());
+		}
 		grid = findViewById(R.id.dashboardGrid);
 		gridLayoutManager = new GridLayoutManager(this, 1);
 		grid.setLayoutManager(gridLayoutManager);
@@ -283,7 +265,9 @@ public class DashBoardActivity extends AppCompatActivity
 	{
 		// Set data item to be customized
 		EcuDataPv pv = adapter.getItem(position);
+		if (pv == null) return false;
 		EcuDataItem item = EcuDataItems.byMnemonic.get(pv.get(EcuDataPv.FID_MNEMONIC));
+		if (item == null) return false;
 		PidCustomization.item = item;
 
 		// start customization ...

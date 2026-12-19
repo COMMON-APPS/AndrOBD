@@ -89,6 +89,7 @@ public class BtDeviceListActivity extends AppCompatActivity
 		setResult(RESULT_CANCELED);
 		// Setup the window
 		setContentView(R.layout.device_list);
+		ModernUiUtils.fitContent(this);
 
 		// Get the local Bluetooth adapter
 		mBtAdapter = BluetoothAdapter.getDefaultAdapter();

@@ -5,7 +5,7 @@
 
     <PreferenceScreen
         android:key="screen_common_settings"
-        android:icon="@drawable/ic_build"
+        android:icon="@drawable/ic_settings"
         android:summary="@string/common_settings_description"
         android:title="@string/common_settings">
 
@@ -29,14 +29,14 @@
             android:title="@string/use_last_settings"
             />
 
-        <CheckBoxPreference
+        <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="keep_screen_on"
             android:summary="@string/keep_screen_on_description"
             android:title="@string/keep_screen_on"
             />
 
-        <CheckBoxPreference
+        <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="full_screen"
             android:summary="@string/full_screen_display_description"
@@ -46,14 +46,14 @@
         <PreferenceCategory
             android:title="@string/autohide_toolbar">
 
-            <CheckBoxPreference
+            <SwitchPreferenceCompat
                 android:defaultValue="false"
                 android:key="autohide_toolbar"
                 android:summary="@string/autohide_toolbar_description"
                 android:title="@string/autohide_toolbar"
                 />
 
-            <CheckBoxPreference
+            <SwitchPreferenceCompat
                 android:defaultValue="false"
                 android:dependency="autohide_toolbar"
                 android:key="toolbar_overlay"
@@ -97,7 +97,7 @@
 
     <PreferenceScreen
         android:key="screen_obd_options"
-        android:icon="@drawable/ic_build"
+        android:icon="@drawable/nav_link"
         android:summary="@string/obd_opt_description"
         android:title="@string/obd_options">
 
@@ -113,7 +113,7 @@
                 android:title="@string/select_medium"
                 />
 
-            <CheckBoxPreference
+            <SwitchPreferenceCompat
                 android:defaultValue="false"
                 android:dependency="comm_medium"
                 android:key="bt_secure_connection"
@@ -198,7 +198,7 @@
                 android:title="@string/min_elm_timeout"
                 />
 
-            <CheckBoxPreference
+            <SwitchPreferenceCompat
                 android:defaultValue="false"
                 android:key="elm_reset_on_nrc"
                 android:summary="@string/elm_reset_on_nrc_descr"
@@ -244,13 +244,13 @@
             android:title="@string/csv_rec_delimiter"
             />
 
-        <CheckBoxPreference
+        <SwitchPreferenceCompat
             android:key="csv_text_quoted"
             android:summary="@string/csv_text_quoted_description"
             android:title="@string/csv_text_quoted"
             />
 
-        <CheckBoxPreference
+        <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="send_after_export"
             android:summary="@string/send_after_export_descr"
@@ -261,7 +261,7 @@
 
     <PreferenceScreen
         android:key="screen_development_options"
-        android:icon="@drawable/ic_build"
+        android:icon="@drawable/nav_tools"
         android:summary="@string/dev_opt_description"
         android:title="@string/development_options"
         >
@@ -401,14 +401,6 @@
                     <intent
                         android:action="android.intent.action.VIEW"
                         android:data="http://achartengine.org"/>>
-                </Preference>
-                <Preference
-                    android:icon="@drawable/ic_scale"
-                    android:summary="@string/lib_speedview_sum"
-                    android:title="@string/lib_speedview">
-                    <intent
-                        android:action="android.intent.action.VIEW"
-                        android:data="https://github.com/anastr/SpeedView"/>>
                 </Preference>
             </PreferenceCategory>
         </PreferenceScreen>

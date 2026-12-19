@@ -5,8 +5,26 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/mil_off">
+    android:paddingLeft="12dp" android:paddingRight="12dp">
+    <TextView android:id="@+id/mil_warning" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="12dp" android:textStyle="bold"
+        android:textColor="@color/caution" android:text="@string/mil_warning" android:visibility="gone" />
+    <LinearLayout android:id="@+id/sensor_tools" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="4dp">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:textSize="13sp" android:textColor="@color/muted" android:text="@string/sensor_hint"/>
+        <Button android:id="@+id/find_sensor" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/sensor_search"/>
+    </LinearLayout>
+    <TextView android:id="@+id/empty_readings" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:gravity="center"
+        android:textColor="@color/muted" android:textSize="17sp" android:visibility="gone"
+        android:text="@string/empty_readings"/>
 
+    <ProgressBar android:id="@+id/gauge_loading" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="6dp" android:indeterminate="true"
+        android:contentDescription="@string/loading_data" android:visibility="gone" />
     <Spinner
         android:id="@+id/ff_selector"
         android:layout_width="match_parent"
@@ -30,7 +48,7 @@
         android:layout_marginBottom="4dp"
         android:layout_gravity="center_horizontal"
         android:choiceMode="multipleChoice"
-        android:dividerHeight="1dp"
+        android:divider="@android:color/transparent" android:dividerHeight="8dp"
         android:fastScrollEnabled="true"
         android:scrollbarStyle="outsideOverlay"
         android:clipToPadding="false"

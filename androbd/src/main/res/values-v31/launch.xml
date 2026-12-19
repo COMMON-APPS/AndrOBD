@@ -1,0 +1,6 @@
+<resources>
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">@color/mark_base</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cockpit_mark</item>
+    </style>
+</resources>

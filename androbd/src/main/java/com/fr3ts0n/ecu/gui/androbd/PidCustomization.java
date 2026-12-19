@@ -25,7 +25,7 @@ import com.fr3ts0n.ecu.EcuDataPv;
  * - Re-use preference values at further runs
  */
 public class PidCustomization
-    extends Activity
+    extends androidx.appcompat.app.AppCompatActivity
 {
     /** Data item to be customized */
     static EcuDataItem item;
@@ -62,6 +62,7 @@ public class PidCustomization
     {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.pid_customization);
+        ModernUiUtils.fitContent(this);
 
         btnOk       = findViewById(R.id.btnOk);
         btnCancel   = findViewById(R.id.btnCancel);

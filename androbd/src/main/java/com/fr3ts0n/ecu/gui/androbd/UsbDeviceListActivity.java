@@ -96,6 +96,7 @@ public final class UsbDeviceListActivity extends AppCompatActivity
 	{
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.usb_list);
+		ModernUiUtils.fitContent(this);
 
 		mUsbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
 		RecyclerView mListView = findViewById(R.id.deviceList);

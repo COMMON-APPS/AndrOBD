@@ -1,0 +1,28 @@
+<resources>
+    <string name="nav_home">Home</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_diagnose">Tests</string>
+    <string name="nav_dial">Gauges</string>
+    <string name="nav_more">More</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="live_title">Live data</string>
+    <string name="vehicle_title">Vehicle overview</string>
+    <string name="quick_tools">Quick access</string>
+    <string name="offline_label">Disconnected</string>
+    <string name="demo_label">Demo mode</string>
+    <string name="demo_action">Try demo</string>
+    <string name="sensor_hint">Hold a reading to select sensors for charts, gauges or the head-up display.</string>
+    <string name="empty_readings">No readings available yet</string>
+    <string name="sensor_search">Find a sensor</string>
+    <string name="mil_warning">Check engine light is on</string>
+    <string name="select_numeric">Select numeric readings</string>
+    <string name="connection_hint">Connect an adapter or try simulated data.</string>
+    <string name="full_chart">Toggle full screen</string>
+    <string name="cap_config">Config</string>
+    <string name="cap_action">Action</string>
+    <string name="cap_data">Data</string>
+    <string name="cap_provider">Provider</string>
+    <string name="hud_short">HUD</string>
+    <string name="gauge_hint">Hold a gauge to customize its range, color or update interval.</string>
+    <string name="no_plugins">No plugins detected. Install a compatible plugin, then scan again.</string>
+</resources>
