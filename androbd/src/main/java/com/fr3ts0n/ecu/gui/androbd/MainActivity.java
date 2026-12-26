@@ -55,6 +55,7 @@ import android.view.WindowManager;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.ListView;
+import android.widget.SimpleAdapter;
 import android.widget.Spinner;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
@@ -87,6 +88,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.Timer;
@@ -1579,25 +1582,6 @@ public class MainActivity extends PluginManager
     }
 
     /**
-     * Return a human-readable protocol description for well-known ECU addresses,
-     * or an empty string if the address is not recognised.
-     */
-    private static String describeEcuAddress(int addr)
-    {
-        switch (addr)
-        {
-            case 0x7E8:      return "ECM (11-bit CAN)";
-            case 0x7E9:      return "TCM (11-bit CAN)";
-            case 0x7EA:      return "SCM (11-bit CAN)";
-            case 0x18DAF110: return "ECM (29-bit CAN)";
-            case 0x18DAF121: return "TCM (29-bit CAN)";
-            case 0x10:       return "ECM (KW2000/ISO9141)";
-            case 0x12:       return "TCM (KW2000/ISO9141)";
-            default:         return "";
-        }
-    }
-
-    /**
      * Prompt for selection of a single ECU from list of available ECUs
      *
      * @param ecuAdresses List of available ECUs
@@ -1620,18 +1604,32 @@ public class MainActivity extends PluginManager
 
                 // .. allow selection of single ECU address ...
                 final Integer[] addrArray = ecuAdresses.toArray(new Integer[0]);
-                final CharSequence[] entries = new CharSequence[addrArray.length];
-                for (int i = 0; i < addrArray.length; i++)
+                final ArrayList<Map<String, String>> entries = new ArrayList<>();
+                for (int address : addrArray)
                 {
-                    String desc = describeEcuAddress(addrArray[i]);
-                    entries[i] = desc.isEmpty()
-                            ? String.format("0x%X", addrArray[i])
-                            : String.format("0x%X — %s", addrArray[i], desc);
+                    Map<String, String> entry = new HashMap<>();
+                    entry.put("name", getString(EcuPickerLabels.name(address)));
+                    String hex = EcuPickerLabels.formatAddress(address);
+                    int protocol = EcuPickerLabels.protocol(address);
+                    entry.put("detail", protocol == 0 ? hex
+                            : getString(R.string.ecu_picker_detail, hex, getString(protocol)));
+                    entries.add(entry);
                 }
-                // show dialog ...
-                dlgBuilder
-                        .setTitle(R.string.select_ecu_addr)
-                        .setItems(entries, new DialogInterface.OnClickListener()
+
+                SimpleAdapter adapter = new SimpleAdapter(this, entries,
+                        R.layout.ecu_picker_item,
+                        new String[]{"name", "detail"},
+                        new int[]{R.id.ecu_picker_name, R.id.ecu_picker_detail});
+                String title = getString(R.string.select_ecu_addr);
+                if (getMode() == MODE.DEMO)
+                {
+                    title = getString(R.string.ecu_picker_demo_title, title);
+                }
+                // Use a fresh theme-aware builder, so unrelated dialogs cannot
+                // leak their title, icon or message into this choice.
+                new AlertDialog.Builder(this)
+                        .setTitle(title)
+                        .setAdapter(adapter, new DialogInterface.OnClickListener()
                         {
                             @Override
                             public void onClick(DialogInterface dialog, int which)
