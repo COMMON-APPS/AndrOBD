@@ -147,6 +147,81 @@ public class DemoModeInstrumentedTest
         }
     }
 
+    @Test
+    public void freshHomeStartsOfflineAndOpensExplicitDemo()
+    {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String mediumKey = SettingsActivity.KEY_COMM_MEDIUM;
+        String previousMedium = prefs.getString(mediumKey, null);
+        String addressKey = "LAST_ECU_ADDRESS";
+        String restoreKey = "USE_LAST_SETTINGS";
+        boolean hadAddress = prefs.contains(addressKey);
+        int previousAddress = prefs.getInt(addressKey, 0);
+        Set<String> savedRestore = prefs.getStringSet(restoreKey, null);
+        Set<String> previousRestore = savedRestore == null ? null : new HashSet<>(savedRestore);
+        assertTrue(prefs.edit().remove(mediumKey).remove(addressKey)
+                .putStringSet(restoreKey, Collections.emptySet()).commit());
+
+        UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class))
+        {
+            assertNotNull("Fresh launch shows offline home",
+                    waitForText(automation, context.getString(R.string.ux_status_offline)));
+            scenario.onActivity(activity -> {
+                assertTrue("No diagnostics before a connection",
+                        !activity.findViewById(R.id.home_diagnostics_card).isShown());
+                assertTrue("Explicit demo button opens the existing demo",
+                        activity.findViewById(R.id.home_demo_start).performClick());
+            });
+            assertNotNull("Demo picker is shown",
+                    waitForText(automation, context.getString(R.string.ecu_picker_demo_notice)));
+            String detail = context.getString(R.string.ecu_picker_detail, "0x7E8",
+                    context.getString(R.string.ecu_picker_protocol_can11));
+            AccessibilityNodeInfo row = waitForText(automation, detail);
+            assertNotNull(row);
+            boolean clicked = false;
+            for (AccessibilityNodeInfo node = row; node != null; node = node.getParent())
+            {
+                if (node.isClickable() && node.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                {
+                    clicked = true;
+                    break;
+                }
+            }
+            assertTrue("Select demo control unit", clicked);
+            assertNotNull("Demo session is labeled",
+                    waitForText(automation, context.getString(R.string.ux_demo_notice)));
+            assertNotNull("Read-only shortcuts available after detection",
+                    waitForText(automation, context.getString(R.string.ux_live_data)));
+            assertTrue("Starting demo did not overwrite adapter configuration", !prefs.contains(mediumKey));
+
+            scenario.onActivity(activity -> {
+                assertTrue(activity.findViewById(R.id.home_live_data).performClick());
+                assertEquals(context.getString(R.string.obd_data),
+                        String.valueOf(activity.getSupportActionBar().getTitle()));
+                activity.onBackPressed();
+            });
+            assertNotNull("Back returns to home", waitForText(automation, context.getString(R.string.ux_demo_session)));
+            scenario.onActivity(activity -> {
+                assertTrue(activity.findViewById(R.id.home_primary).performClick());
+            });
+            assertNotNull("Disconnect returns to offline home",
+                    waitForText(automation, context.getString(R.string.ux_status_offline)));
+        }
+        finally
+        {
+            SharedPreferences.Editor editor = prefs.edit();
+            if (previousMedium == null) editor.remove(mediumKey);
+            else editor.putString(mediumKey, previousMedium);
+            if (hadAddress) editor.putInt(addressKey, previousAddress);
+            else editor.remove(addressKey);
+            if (previousRestore == null) editor.remove(restoreKey);
+            else editor.putStringSet(restoreKey, previousRestore);
+            assertTrue(editor.commit());
+        }
+    }
+
     private AccessibilityNodeInfo waitForText(UiAutomation automation, String text)
     {
         long deadline = SystemClock.uptimeMillis() + 10000;
