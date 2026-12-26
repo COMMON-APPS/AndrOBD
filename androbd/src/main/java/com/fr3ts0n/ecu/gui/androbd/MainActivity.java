@@ -50,6 +50,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.LayoutInflater;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AbsListView;
@@ -1620,16 +1621,20 @@ public class MainActivity extends PluginManager
                         R.layout.ecu_picker_item,
                         new String[]{"name", "detail"},
                         new int[]{R.id.ecu_picker_name, R.id.ecu_picker_detail});
-                String title = getString(R.string.select_ecu_addr);
+                // Use a fresh theme-aware builder. The native dialog title is
+                // limited to two lines, so give the demo notice its own wrapping view.
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
                 if (getMode() == MODE.DEMO)
                 {
-                    title = getString(R.string.ecu_picker_demo_title, title);
+                    View header = LayoutInflater.from(builder.getContext())
+                            .inflate(R.layout.ecu_picker_header, null);
+                    builder.setCustomTitle(header);
                 }
-                // Use a fresh theme-aware builder, so unrelated dialogs cannot
-                // leak their title, icon or message into this choice.
-                new AlertDialog.Builder(this)
-                        .setTitle(title)
-                        .setAdapter(adapter, new DialogInterface.OnClickListener()
+                else
+                {
+                    builder.setTitle(R.string.select_ecu_addr);
+                }
+                builder.setAdapter(adapter, new DialogInterface.OnClickListener()
                         {
                             @Override
                             public void onClick(DialogInterface dialog, int which)

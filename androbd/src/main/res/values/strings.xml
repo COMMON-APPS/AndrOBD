@@ -197,7 +197,7 @@ period of time while the ECU recalibrates itself.
     <string name="elm_reset_on_nrc">Reset on NRC</string>
     <string name="elm_reset_on_nrc_descr">Reset ELM adapter on NRC error?</string>
     <string name="select_ecu_addr">Choose control unit</string>
-    <string name="ecu_picker_demo_title">%1$s\nDemo data (no vehicle connected)</string>
+    <string name="ecu_picker_demo_notice">Demo data (no vehicle connected)</string>
     <string name="ecu_picker_engine">Engine control module (ECM)</string>
     <string name="ecu_picker_transmission">Transmission control module (TCM)</string>
     <string name="ecu_picker_scm">Control unit (SCM)</string>

@@ -99,10 +99,10 @@ public class DemoModeInstrumentedTest
         UiAutomation automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class))
         {
-            String title = context.getString(R.string.ecu_picker_demo_title,
-                    context.getString(R.string.select_ecu_addr));
+            assertNotNull("Picker has a clear title",
+                    waitForText(automation, context.getString(R.string.select_ecu_addr)));
             assertNotNull("Demo picker explicitly explains the simulated connection",
-                    waitForText(automation, title));
+                    waitForText(automation, context.getString(R.string.ecu_picker_demo_notice)));
             String detail = context.getString(R.string.ecu_picker_detail, "0x7E8",
                     context.getString(R.string.ecu_picker_protocol_can11));
             AccessibilityNodeInfo row = waitForText(automation, detail);
