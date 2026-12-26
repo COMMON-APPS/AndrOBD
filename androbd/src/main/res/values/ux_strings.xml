@@ -1,0 +1,31 @@
+<resources>
+    <string name="ux_home_title">Home</string>
+    <string name="ux_home_intro">Choose how you want to get started.</string>
+    <string name="ux_status_offline">Offline</string>
+    <string name="ux_status_demo">Demo</string>
+    <string name="ux_status_connecting">Connecting / detecting</string>
+    <string name="ux_status_ready">Vehicle ready</string>
+    <string name="ux_status_recording">Recording mode</string>
+    <string name="ux_connect_title">Connect your vehicle</string>
+    <string name="ux_connect_detail">Set up an OBD adapter to access actual vehicle diagnostics.</string>
+    <string name="ux_connect_setup">Set up adapter</string>
+    <string name="ux_connect_configured">Connect adapter</string>
+    <string name="ux_connect_options">Bluetooth • USB • Wi-Fi</string>
+    <string name="ux_demo_title">Explore demo</string>
+    <string name="ux_demo_detail">Simulated data • no vehicle needed</string>
+    <string name="ux_demo_start">Start demo</string>
+    <string name="ux_demo_session">Demo session</string>
+    <string name="ux_demo_notice">Simulated data. No physical vehicle connected.</string>
+    <string name="ux_vehicle_session">Vehicle session</string>
+    <string name="ux_vehicle_waiting">Waiting for adapter and control-unit detection. Live diagnostics are not ready yet.</string>
+    <string name="ux_vehicle_ready">Control unit detected. Choose a diagnostic view below.</string>
+    <string name="ux_recording_title">Saved recordings</string>
+    <string name="ux_recording_detail">Open previously recorded data.</string>
+    <string name="ux_recording_open">Open recording</string>
+    <string name="ux_recording_mode">Open a recording to view previously captured data.</string>
+    <string name="ux_diagnostics_heading">Diagnostics</string>
+    <string name="ux_live_data">Live data</string>
+    <string name="ux_fault_codes">Fault codes</string>
+    <string name="ux_vehicle_info">Vehicle information</string>
+    <string name="ux_diagnostics_waiting">Diagnostic views become available when a control unit is detected.</string>
+</resources>

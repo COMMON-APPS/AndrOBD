@@ -304,6 +304,9 @@ public class MainActivity extends PluginManager
      * current operating mode
      */
     private MODE mode = MODE.OFFLINE;
+    private HomeScreen homeScreen;
+    private boolean homeConnectRequested;
+    private boolean sessionEcuDetected;
     /**
      * Handle message requests using modern Handler implementation
      * Compatible with both old and new Android versions
@@ -420,6 +423,16 @@ public class MainActivity extends PluginManager
                             setStatus(getResources().getStringArray(R.array.elmcomm_states)[state
                                     .ordinal()]);
                         }
+                        if ((mode == MODE.DEMO || mode == MODE.ONLINE) && state == ElmProt.STAT.ECU_DETECTED)
+                        {
+                            sessionEcuDetected = true;
+                        }
+                        else if (state == ElmProt.STAT.ECU_DETECT || state == ElmProt.STAT.DISCONNECTED
+                                || state == ElmProt.STAT.STOPPED || state == ElmProt.STAT.ERROR)
+                        {
+                            sessionEcuDetected = false;
+                        }
+                        updateHomeScreen();
                         // if last selection shall be restored ...
                         if (istRestoreWanted(PRESELECT.LAST_SERVICE))
                         {
@@ -630,7 +643,17 @@ public class MainActivity extends PluginManager
             }
         }
 
-        initSelectedMode();
+        // A fresh install starts at Home. Existing explicit preferences and
+        // the USB-attachment intent keep their previous startup behavior.
+        if (prefs.contains(SettingsActivity.KEY_COMM_MEDIUM)
+                || "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction()))
+        {
+            initSelectedMode();
+        }
+        else
+        {
+            setStatus(getString(R.string.ux_status_offline));
+        }
     }
 
     /**
@@ -689,9 +712,9 @@ public class MainActivity extends PluginManager
                         else
                         {
                             // last device to be auto-connected?
-                            if(istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS))
+                            if(homeConnectRequested || istRestoreWanted(PRESELECT.LAST_DEV_ADDRESS))
                             {
-                                // auto-connect ...
+                                homeConnectRequested = false;
                                 setMode(MODE.ONLINE);
                             }
                             else
@@ -700,16 +723,23 @@ public class MainActivity extends PluginManager
                             }
                         }
                     }
+                    else if (homeConnectRequested && mBluetoothAdapter == null)
+                    {
+                        homeConnectRequested = false;
+                        Toast.makeText(this, R.string.none_found, Toast.LENGTH_SHORT).show();
+                    }
                     break;
 
                 case USB:
                 case NETWORK:
+                    homeConnectRequested = false;
                     setMode(MODE.ONLINE);
                     break;
             }
         }
         catch (Exception ex)
         {
+            homeConnectRequested = false;
             log.log(Level.WARNING, "initSelectedMode:", ex);
         }
    }
@@ -743,6 +773,8 @@ public class MainActivity extends PluginManager
             }
             if (allGranted) {
                 initSelectedMode();
+            } else {
+                homeConnectRequested = false;
             }
         }
     }
@@ -762,6 +794,7 @@ public class MainActivity extends PluginManager
     {
         // Apply locale on resume (in case it was changed in settings)
         SettingsActivity.applyLocale(this);
+        updateHomeScreen();
 
         // set up data display update timer
         updateTimer = new Timer();
@@ -853,6 +886,68 @@ public class MainActivity extends PluginManager
     {
         super.setContentView(view);
         getListView().setOnTouchListener(toolbarAutoHider);
+        View home = findViewById(R.id.home_root);
+        homeScreen = home == null ? null : new HomeScreen(home, new HomeScreen.Actions()
+        {
+            @Override public void connect() { connectFromHome(); }
+            @Override public void settings() { openSettings(); }
+            @Override public void demo() { if (mode == MODE.OFFLINE) setMode(MODE.DEMO); }
+            @Override public void disconnect() { disconnectFromUi(); }
+            @Override public void recordings() { setMode(MODE.FILE); selectFileToLoad(); }
+            @Override public void liveData() { openHomeService(ObdProt.OBD_SVC_DATA, R.string.obd_data); }
+            @Override public void faultCodes() { openHomeService(ObdProt.OBD_SVC_READ_CODES, R.string.obd_codes); }
+            @Override public void vehicleInfo() { openHomeService(ObdProt.OBD_SVC_VEH_INFO, R.string.obd_veh_info); }
+        });
+        updateHomeScreen();
+    }
+
+    private boolean homeDiagnosticsReady()
+    {
+        // Adapter connectivity alone does not mean the vehicle is ready.
+        return (mode == MODE.DEMO || (mode == MODE.ONLINE && mCommService != null
+                && mCommService.getState() == CommService.STATE.CONNECTED))
+                && sessionEcuDetected;
+    }
+
+    private void updateHomeScreen()
+    {
+        if (homeScreen != null)
+        {
+            homeScreen.render(mode, CommService.medium != CommService.MEDIUM.DEMO,
+                    homeDiagnosticsReady());
+        }
+    }
+
+    private void openHomeService(int service, int title)
+    {
+        if (homeDiagnosticsReady())
+        {
+            setObdService(service, getString(title));
+        }
+    }
+
+    private void openSettings()
+    {
+        startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
+    }
+
+    private void connectFromHome()
+    {
+        if (mode != MODE.OFFLINE) return;
+        if (CommService.medium == CommService.MEDIUM.DEMO)
+        {
+            openSettings();
+            return;
+        }
+        // Reuse the existing permission and adapter initialization flow.
+        homeConnectRequested = true;
+        initSelectedMode();
+    }
+
+    private void disconnectFromUi()
+    {
+        if (mCommService != null) mCommService.stop();
+        setMode(MODE.OFFLINE);
     }
 
     /**
@@ -954,16 +1049,16 @@ public class MainActivity extends PluginManager
 
             // Connection Management
             if(id == R.id.secure_connect_scan) {
-                setMode(MODE.ONLINE);
+                if (mode == MODE.OFFLINE && CommService.medium != CommService.MEDIUM.DEMO)
+                    connectFromHome();
+                else if (mode == MODE.OFFLINE && !prefs.contains(SettingsActivity.KEY_COMM_MEDIUM))
+                    openSettings();
+                else setMode(MODE.ONLINE);
                 return true;
             }
 
             if(id == R.id.disconnect) {
-                // stop communication service
-                if (mCommService != null) {
-                    mCommService.stop();
-                }
-                setMode(MODE.OFFLINE);
+                disconnectFromUi();
                 return true;
             }
 
@@ -975,9 +1070,7 @@ public class MainActivity extends PluginManager
             }
 
             if(id == R.id.settings) {
-                // Launch settings activity for app configuration
-                Intent settingsIntent = new Intent(this, SettingsActivity.class);
-                startActivityForResult(settingsIntent, REQUEST_SETTINGS);
+                openSettings();
                 return true;
             }
 
@@ -1151,6 +1244,7 @@ public class MainActivity extends PluginManager
 
             // bluetooth enabled
             case REQUEST_ENABLE_BT:
+                homeConnectRequested = false;
                 // When the request to enable Bluetooth returns
                 if (resultCode == Activity.RESULT_OK)
                 {
@@ -1176,7 +1270,8 @@ public class MainActivity extends PluginManager
             // settings finished
             case REQUEST_SETTINGS:
             {
-                // change handling done by callbacks
+                // change handling done by callbacks; refresh the configured adapter action.
+                updateHomeScreen();
             }
             break;
 
@@ -1228,6 +1323,7 @@ public class MainActivity extends PluginManager
             CommService.medium =
                     CommService.MEDIUM.values()[
                             getPrefsInt(SettingsActivity.KEY_COMM_MEDIUM, 0)];
+            updateHomeScreen();
         }
 
         // enable/disable ELM adaptive timing
@@ -1933,6 +2029,7 @@ public class MainActivity extends PluginManager
         // if this is a mode change, or file reload ...
         if (mode != this.mode || mode == MODE.FILE)
         {
+            sessionEcuDetected = false;
             if (mode != MODE.DEMO)
             {
                 stopDemoService();
@@ -2253,6 +2350,7 @@ public class MainActivity extends PluginManager
             // show action bar to make state change visible
             unHideActionBar();
         }
+        updateHomeScreen();
     }
 
     /**
@@ -2558,6 +2656,7 @@ public class MainActivity extends PluginManager
         stopDemoService();
 
         mode = MODE.ONLINE;
+        sessionEcuDetected = false;
         // Menu visibility will be handled by updateMenuVisibility() call in setMode
         
         setMenuItemEnable(R.id.obd_services, true);

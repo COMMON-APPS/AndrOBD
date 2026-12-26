@@ -1,0 +1,12 @@
+<resources>
+    <color name="ux_surface">#F3F6F8</color>
+    <color name="ux_card">#FFFFFF</color>
+    <color name="ux_outline">#BAC8CD</color>
+    <color name="ux_on_surface">#14262E</color>
+    <color name="ux_muted">#4B626C</color>
+    <color name="ux_primary">#006B68</color>
+    <color name="ux_on_primary">#FFFFFF</color>
+    <color name="ux_status_background">#E0E8EB</color>
+    <color name="ux_demo_background">#F5E7C8</color>
+    <color name="ux_demo_foreground">#805000</color>
+</resources>
