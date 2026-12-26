@@ -24,10 +24,17 @@ jobs:
       - name: Test with Gradle
         run: ./gradlew test
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: androbd-debug-apk
+          path: androbd/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
   instrumented-tests:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,12 +46,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Enable hardware acceleration for the emulator
+      - name: Configure emulator CPU acceleration
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -w /dev/kvm
+          # Some hosted runners expose KVM, others do not.
+          if [[ -c /dev/kvm ]]; then
+            sudo chgrp "$(id -gn)" /dev/kvm
+            sudo chmod 0660 /dev/kvm
+          fi
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "ANDROID_EMULATOR_ACCEL=auto" >> "$GITHUB_ENV"
+            echo "KVM device is available."
+          else
+            echo "::warning::KVM is unavailable; use software CPU emulation."
+            echo "ANDROID_EMULATOR_ACCEL=off" >> "$GITHUB_ENV"
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up an Android 15 virtual device
         run: |
@@ -55,7 +71,7 @@ jobs:
         run: |
           export ANDROID_SERIAL=emulator-5554
           adb start-server
-          emulator -avd androbd-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+          emulator -avd androbd-ci -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel "$ANDROID_EMULATOR_ACCEL" -no-metrics > emulator.log 2>&1 &
           emulator_pid=$!
           cleanup() {
             timeout 15 adb logcat -d > emulator-logcat.txt 2>&1 || true
@@ -64,7 +80,7 @@ jobs:
           }
           trap cleanup EXIT
 
-          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 5; done'
+          timeout 1200 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$1" || { echo "Emulator exited before Android boot completed"; tail -100 emulator.log; exit 1; }; sleep 5; done' _ "$emulator_pid"
           adb shell input keyevent 82
           ./gradlew :androbd:connectedDebugAndroidTest --stacktrace
 
