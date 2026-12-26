@@ -14,6 +14,8 @@ submenu. The actual Android 15 emulator baseline and UX-001 make the problems
 visible: little guidance about connection, unfamiliar ECU terms, and unclear
 next actions. Preserve technical depth while making the common path discoverable.
 
+![Proposed Home, Live Data and Fault code visual concept](../design/androbd-redesign-concept.png)
+
 ## Navigation and information architecture
 
 | Destination | User goal | Primary information / action |
